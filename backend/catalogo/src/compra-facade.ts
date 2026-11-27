@@ -1,7 +1,8 @@
 import { categoriaPermitida } from "../../comum/categorias.js";
 import type { GestaoPedidos } from "./gestao.js";
 import type { Loja, Peca, Pedido } from "./loja.js";
-import { pixSimulado, Recusa, statusAtual } from "./regras.js";
+import { PixSimuladoProvider, type Cobranca, type PagamentoProvider } from "./pagamento.js";
+import { Recusa, statusAtual } from "./regras.js";
 
 /** O que o checkout manda (já validado pela rota). Preço, frete e total são calculados aqui. */
 export interface DadosCompra {
@@ -32,6 +33,7 @@ export class CompraFacade {
     private readonly loja: Loja,
     private readonly gestao: GestaoPedidos | null,
     private readonly regras: { frete: () => number; agora: () => number },
+    private readonly pagamento: PagamentoProvider = new PixSimuladoProvider(),
   ) {}
 
   /** Checkout: cria os pedidos no Módulo 05 e, só se todos entrarem, o pedido com o Pix. */
@@ -45,8 +47,12 @@ export class CompraFacade {
       for (const p of pecas) porVendedora.set(p.vendedoraId!, [...(porVendedora.get(p.vendedoraId!) ?? []), p]);
 
       const frete = this.regras.frete();
+      const subtotal = pecas.reduce((soma, p) => soma + p.precoCentavos, 0);
+      const freteTotal = frete * porVendedora.size;
+      const novoId = this.loja.novoId();
       const endereco = Object.fromEntries(Object.entries(dados.endereco).filter(([, v]) => v !== undefined)) as Record<string, string>;
       const criados: NonNullable<Pedido["pedidosGestao"]> = [];
+      let cobranca: Cobranca;
       try {
         for (const [vendedoraId, grupo] of porVendedora) {
           const { id } = await gestao.criar({
@@ -63,16 +69,14 @@ export class CompraFacade {
           });
           criados.push({ vendedoraId, pedidoId: id });
         }
+        // o Pix é um só, com o total; se o provedor falhar, nada fica pela metade (o catch cancela os pedidos acima)
+        cobranca = await this.pagamento.criarCobranca({ totalCentavos: subtotal + freteTotal, pedidoId: novoId });
       } catch (erro) {
         // não deixa pedido pela metade no Módulo 05: cancela os que já tinham entrado
         await Promise.allSettled(criados.map((c) => gestao.expirar(c.pedidoId)));
-        console.error("[catalogo] checkout: o serviço de pedidos recusou ou não respondeu:", erro);
+        console.error("[catalogo] checkout: o serviço de pedidos ou o provedor de pagamento recusou ou não respondeu:", erro);
         throw new Recusa(502, INDISPONIVEL);
       }
-
-      const subtotal = pecas.reduce((soma, p) => soma + p.precoCentavos, 0);
-      const freteTotal = frete * porVendedora.size;
-      const novoId = this.loja.novoId();
       const novo: Pedido = {
         id: novoId,
         compradoraId,
@@ -83,7 +87,7 @@ export class CompraFacade {
         freteCentavos: freteTotal,
         totalCentavos: subtotal + freteTotal,
         status: "aguardando_pagamento",
-        pixCopiaECola: pixSimulado(subtotal + freteTotal, novoId),
+        pixCopiaECola: cobranca.pixCopiaECola,
         pixExpiraEm: pecas.map((p) => p.reservadaAte!).sort()[0],
         criadoEm: new Date(agora).toISOString(),
         pedidosGestao: criados,

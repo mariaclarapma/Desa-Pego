@@ -8,6 +8,7 @@ import { rotasAnuncios, rotasFotos, type ConfigAnuncios } from "./anuncios.js";
 import { ArmazenamentoLocal } from "./fotos.js";
 import { CompraFacade } from "./compra-facade.js";
 import type { GestaoPedidos } from "./gestao.js";
+import type { PagamentoProvider } from "./pagamento.js";
 import type { Loja, Peca } from "./loja.js";
 import { fotosDaPeca, Recusa, statusAtual } from "./regras.js";
 
@@ -23,6 +24,8 @@ export interface ConfigCatalogo {
   jwtSegredo: Uint8Array;
   /** Rotas internas do Módulo 05 (sem elas, o checkout responde 503). */
   gestao?: GestaoPedidos | null;
+  /** Provedor do Pix do checkout (issue #011). Sem ele, vale o Pix de demonstração (PixSimuladoProvider). */
+  pagamento?: PagamentoProvider;
   /** Anúncios e fotos (Módulo 02). Sem isto, /anuncios e /fotos não existem. */
   anuncios?: ConfigAnuncios | null;
 }
@@ -120,7 +123,7 @@ export function criarAppCatalogo(loja: Loja, config: ConfigCatalogo, agora: () =
   });
   /** Frete fixo: o que a administração definiu no painel ou, se nada, o padrão do servidor. */
   const freteAtual = () => loja.configuracao().freteCentavos ?? config.freteCentavos;
-  const compras = new CompraFacade(loja, config.gestao ?? null, { frete: freteAtual, agora });
+  const compras = new CompraFacade(loja, config.gestao ?? null, { frete: freteAtual, agora }, config.pagamento);
   const login = exigirLogin(config.jwtSegredo);
   const quem = (res: Response) => res.locals.usuaria as Autenticada;
 
