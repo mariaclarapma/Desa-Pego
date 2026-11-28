@@ -1,7 +1,7 @@
 import { categoriaPermitida } from "../../comum/categorias.js";
 import type { GestaoPedidos } from "./gestao.js";
 import type { Loja, Peca, Pedido } from "./loja.js";
-import { PixSimuladoProvider, type Cobranca, type PagamentoProvider } from "./pagamento.js";
+import { PIX_MINUTOS, PixSimuladoProvider, type Cobranca, type PagamentoProvider } from "./pagamento.js";
 import { Recusa, statusAtual } from "./regras.js";
 
 /** O que o checkout manda (já validado pela rota). Preço, frete e total são calculados aqui. */
@@ -32,7 +32,7 @@ export class CompraFacade {
   constructor(
     private readonly loja: Loja,
     private readonly gestao: GestaoPedidos | null,
-    private readonly regras: { frete: () => number; agora: () => number; reservaMinutos: number },
+    private readonly regras: { frete: () => number; agora: () => number },
     private readonly pagamento: PagamentoProvider = new PixSimuladoProvider(),
   ) {}
 
@@ -77,10 +77,10 @@ export class CompraFacade {
         console.error("[catalogo] checkout: o serviço de pedidos ou o provedor de pagamento recusou ou não respondeu:", erro);
         throw new Recusa(502, INDISPONIVEL);
       }
-      // o Pix vale o tempo cheio da reserva, contado do pedido (e não o que sobrou na sacola):
-      // as peças ficam reservadas até o mesmo instante em que o Pix vence
-      const validade = new Date(agora + this.regras.reservaMinutos * 60_000).toISOString();
-      for (const p of pecas) p.reservadaAte = validade;
+      // o Pix vale 5 minutos, contados do pedido (e não o que sobrou da reserva na sacola); as peças
+      // ficam reservadas pelo menos até o Pix vencer, sem encurtar uma reserva que ainda dure mais
+      const pixExpiraEm = new Date(agora + PIX_MINUTOS * 60_000).toISOString();
+      for (const p of pecas) if (!p.reservadaAte || p.reservadaAte < pixExpiraEm) p.reservadaAte = pixExpiraEm;
       const novo: Pedido = {
         id: novoId,
         compradoraId,
@@ -92,7 +92,7 @@ export class CompraFacade {
         totalCentavos: subtotal + freteTotal,
         status: "aguardando_pagamento",
         pixCopiaECola: cobranca.pixCopiaECola,
-        pixExpiraEm: validade,
+        pixExpiraEm,
         criadoEm: new Date(agora).toISOString(),
         pedidosGestao: criados,
       };

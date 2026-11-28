@@ -143,7 +143,7 @@ export function criarAppCatalogo(loja: Loja, config: ConfigCatalogo, agora: () =
   });
   /** Frete fixo: o que a administração definiu no painel ou, se nada, o padrão do servidor. */
   const freteAtual = () => loja.configuracao().freteCentavos ?? config.freteCentavos;
-  const compras = new CompraFacade(loja, config.gestao ?? null, { frete: freteAtual, agora, reservaMinutos: config.reservaMinutos }, config.pagamento);
+  const compras = new CompraFacade(loja, config.gestao ?? null, { frete: freteAtual, agora }, config.pagamento);
   const login = exigirLogin(config.jwtSegredo);
   const quem = (res: Response) => res.locals.usuaria as Autenticada;
 

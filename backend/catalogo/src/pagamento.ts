@@ -1,6 +1,9 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { pixSimulado } from "./regras.js";
 
+/** Quanto tempo o Pix de um pedido vale, em minutos, contado do pedido (issue #011). */
+export const PIX_MINUTOS = 5;
+
 /** O que o checkout pede ao provedor de pagamento (issue #011). */
 export interface NovaCobranca {
   totalCentavos: number;
