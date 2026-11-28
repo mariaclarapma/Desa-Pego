@@ -133,6 +133,26 @@ export class CompraFacade {
   }
 
   /**
+   * Aviso do webhook assinado do Pix (issue #011): confirma o pagamento e guarda o id do evento no pedido.
+   * Idempotente pelo id do evento: o mesmo evento repetido devolve o pedido como está e não repete nada.
+   * Um evento novo para um pedido que já não espera o Pix também não repete nada: quem decide é o status,
+   * dentro da fila, em confirmarPagamento (que continua como estava).
+   */
+  async confirmarEvento(pedidoId: string, idEvento: string): Promise<Pedido> {
+    const jaProcessado = this.loja.pedido(pedidoId)?.eventosPagamento?.includes(idEvento);
+    if (!jaProcessado) {
+      await this.confirmarPagamento(pedidoId);
+      await this.loja.alterarEmFila(() => {
+        const p = this.loja.pedido(pedidoId);
+        if (p && !p.eventosPagamento?.includes(idEvento)) p.eventosPagamento = [...(p.eventosPagamento ?? []), idEvento];
+      });
+    }
+    const pedido = this.loja.pedido(pedidoId);
+    if (!pedido) throw new Recusa(404, "pedido não encontrado.");
+    return { ...pedido };
+  }
+
+  /**
    * Cancela os pedidos com o Pix vencido, aqui e no Módulo 05, e devolve as peças à vitrine.
    * Roda de tempos em tempos (servidor.ts). Se o Módulo 05 falhar, tenta na próxima rodada.
    */

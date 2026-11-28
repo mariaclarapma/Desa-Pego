@@ -86,6 +86,8 @@ export interface Pedido {
    * que aparecem em "minhas compras", "minhas vendas" e na carteira.
    */
   pedidosGestao?: { vendedoraId: string; pedidoId: string }[];
+  /** Ids dos eventos de pagamento (webhook assinado) já processados: um evento repetido não faz nada (issue #011). */
+  eventosPagamento?: string[];
 }
 
 /** Regras definidas pela administração no painel (sem valor = vale o padrão do servidor). */

@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { pixSimulado } from "./regras.js";
 
 /** O que o checkout pede ao provedor de pagamento (issue #011). */
@@ -25,4 +26,15 @@ export class PixSimuladoProvider implements PagamentoProvider {
   async criarCobranca({ totalCentavos, pedidoId }: NovaCobranca): Promise<Cobranca> {
     return { pixCopiaECola: pixSimulado(totalCentavos, pedidoId) };
   }
+}
+
+/**
+ * Confere a assinatura de um aviso do provedor: HMAC-SHA256 do corpo exato, em hexadecimal, comparado em
+ * tempo constante. Quem não tem o segredo não consegue gerar a assinatura, e qualquer alteração no corpo a invalida.
+ */
+export function assinaturaValida(corpo: Buffer, assinatura: string | undefined, segredo: string) {
+  if (!assinatura) return false;
+  const esperada = createHmac("sha256", segredo).update(corpo).digest();
+  const recebida = Buffer.from(assinatura.trim(), "hex");
+  return recebida.length === esperada.length && timingSafeEqual(recebida, esperada);
 }
