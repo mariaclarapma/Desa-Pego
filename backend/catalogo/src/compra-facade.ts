@@ -32,7 +32,7 @@ export class CompraFacade {
   constructor(
     private readonly loja: Loja,
     private readonly gestao: GestaoPedidos | null,
-    private readonly regras: { frete: () => number; agora: () => number },
+    private readonly regras: { frete: () => number; agora: () => number; reservaMinutos: number },
     private readonly pagamento: PagamentoProvider = new PixSimuladoProvider(),
   ) {}
 
@@ -77,6 +77,10 @@ export class CompraFacade {
         console.error("[catalogo] checkout: o serviço de pedidos ou o provedor de pagamento recusou ou não respondeu:", erro);
         throw new Recusa(502, INDISPONIVEL);
       }
+      // o Pix vale o tempo cheio da reserva, contado do pedido (e não o que sobrou na sacola):
+      // as peças ficam reservadas até o mesmo instante em que o Pix vence
+      const validade = new Date(agora + this.regras.reservaMinutos * 60_000).toISOString();
+      for (const p of pecas) p.reservadaAte = validade;
       const novo: Pedido = {
         id: novoId,
         compradoraId,
@@ -88,7 +92,7 @@ export class CompraFacade {
         totalCentavos: subtotal + freteTotal,
         status: "aguardando_pagamento",
         pixCopiaECola: cobranca.pixCopiaECola,
-        pixExpiraEm: pecas.map((p) => p.reservadaAte!).sort()[0],
+        pixExpiraEm: validade,
         criadoEm: new Date(agora).toISOString(),
         pedidosGestao: criados,
       };
