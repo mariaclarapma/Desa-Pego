@@ -31,11 +31,11 @@ const FORMAS_DO_CPF = [CPF_DIGITOS, CPF, "529982247", "247-25"];
 const semCpf = (texto: string) => FORMAS_DO_CPF.forEach((f) => expect(texto).not.toContain(f));
 
 const lerBanco = usarBancoDeTeste();
-let app: ReturnType<typeof criarApp>;
+let app: Awaited<ReturnType<typeof criarApp>>;
 const montar = (banco: Banco = lerBanco()) => criarApp(banco, config);
 
-beforeEach(() => {
-  app = montar();
+beforeEach(async () => {
+  app = await montar();
 });
 
 describe("cadastro com CPF", () => {
@@ -126,7 +126,7 @@ describe("cadastro com CPF", () => {
     const banco = lerBanco();
     const cpfEmUso = vi.fn().mockResolvedValueOnce(false).mockImplementation(banco.cpfEmUso);
     const criarUsuario = vi.fn(banco.criarUsuario);
-    const appCorrida = montar({ ...banco, cpfEmUso, criarUsuario });
+    const appCorrida = await montar({ ...banco, cpfEmUso, criarUsuario });
 
     const res = await request(appCorrida).post("/auth/cadastro").send({ ...BEA, cpf: CPF }).expect(409);
     expect(criarUsuario).toHaveBeenCalledTimes(1); // chegou ao INSERT e o banco recusou
@@ -178,7 +178,7 @@ describe("o CPF não aparece em texto puro", () => {
 
     // um erro inesperado do banco no cadastro vira 500 genérico; o log não leva o CPF
     const banco = lerBanco();
-    const quebrado = montar({ ...banco, criarUsuario: () => Promise.reject(new Error("falha de conexão")) });
+    const quebrado = await montar({ ...banco, criarUsuario: () => Promise.reject(new Error("falha de conexão")) });
     respostas.push(await request(quebrado).post("/auth/cadastro").send({ ...BEA, email: "outra@exemplo.com" }).expect(500));
 
     for (const r of respostas) {

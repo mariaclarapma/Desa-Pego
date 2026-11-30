@@ -34,10 +34,10 @@ const BEA = { nome: "Bea Lima", email: "bea@exemplo.com", cpf: "111.444.777-35",
 const CPF = "52998224725";
 
 const lerBanco = usarBancoDeTeste();
-let app: ReturnType<typeof criarApp>;
+let app: Awaited<ReturnType<typeof criarApp>>;
 
-beforeEach(() => {
-  app = criarApp(lerBanco(), config);
+beforeEach(async () => {
+  app = await criarApp(lerBanco(), config);
 });
 
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
@@ -258,7 +258,7 @@ describe("chave Pix ilegível (PIX_CRIPTO_CHAVE trocada ou cifra corrompida)", (
   async function comChaveIlegivel() {
     const conta = await criarConta();
     await salvarPix(conta.token, { tipo: "cpf", chave: CPF, senhaAtual: ANA.senha }).expect(200);
-    const outra = criarApp(lerBanco(), { ...config, pixCriptoChave: randomBytes(32) });
+    const outra = await criarApp(lerBanco(), { ...config, pixCriptoChave: randomBytes(32) });
     return { ...conta, outra };
   }
 

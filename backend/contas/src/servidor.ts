@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { carregarEnv } from "../../comum/seguranca.js";
-import { criarApp } from "./app.js";
+import { criarAppNest } from "./app.js";
 import { abrirBanco } from "./banco.js";
 import { lerConfig } from "./config.js";
 import { garantirAdminMaster } from "./seed.js";
@@ -17,13 +17,13 @@ if (!config.urlBanco) {
   console.warn("[contas] DATABASE_URL não definido: banco em memória (as contas somem ao reiniciar).");
 }
 
-const servidor = criarApp(banco, config).listen(config.porta, "127.0.0.1", () => {
-  console.log(`[contas] serviço de contas em http://localhost:${config.porta}/auth`);
-});
+const app = await criarAppNest(banco, config);
+await app.listen(config.porta, "127.0.0.1");
+console.log(`[contas] serviço de contas (NestJS) em http://localhost:${config.porta}/auth`);
 
 for (const sinal of ["SIGINT", "SIGTERM"] as const) {
   process.on(sinal, () => {
-    servidor.close(() => {
+    app.close().finally(() => {
       banco.fechar().finally(() => process.exit(0));
     });
   });
