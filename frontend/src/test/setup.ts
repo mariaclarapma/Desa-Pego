@@ -39,5 +39,6 @@ if (typeof globalThis.localStorage?.setItem !== "function") {
     setItem: (k, v) => void dados.set(k, String(v)),
   };
   Object.defineProperty(globalThis, "localStorage", { value: armazenamento, configurable: true });
-  Object.defineProperty(window, "localStorage", { value: armazenamento, configurable: true });
+  // testes de rota do servidor rodam no ambiente "node", sem window
+  if (typeof window !== "undefined") Object.defineProperty(window, "localStorage", { value: armazenamento, configurable: true });
 }

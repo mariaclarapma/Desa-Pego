@@ -3,6 +3,9 @@ info:
   title: desaPego · Módulo 05 (Pedidos, Carteira e Administração)
   version: 1.0.0
   description: |
+    **Serviço de contas (`/api/auth/*`):** a documentação completa é gerada pelo NestJS (Swagger) e fica em
+    `/api/auth/docs` (JSON em `/api/auth/docs/json`). As rotas de contas abaixo ficam aqui só como referência.
+
     Endpoints novos do Módulo 05 (Req. 013, 014 e 015). Pelo site, tudo fica sob `/api`:
     - pedidos, carteira e painel → `/api/gestao/*` (serviço de pedidos, porta 3003)
     - usuárias do painel → `/api/auth/admin/*` (serviço de contas, porta 3002)
@@ -78,7 +81,7 @@ components:
       properties:
         id: { type: string, format: uuid }
         nomePublico: { type: [string, "null"], description: "null = a vitrine usa o primeiro nome" }
-        nomeNaVitrine: { type: string, description: nome público ou, se vazio, o primeiro nome }
+        nomeNaVitrine: { type: string, description: "nome público ou, se vazio, o primeiro nome" }
         cidade: { type: [string, "null"] }
         pix:
           oneOf: [{ $ref: "#/components/schemas/ChavePixResumo" }, { type: "null" }]
@@ -258,7 +261,7 @@ components:
         tamanho: { type: string, maxLength: 20 }
         marca: { type: [string, "null"], maxLength: 60 }
         condicao: { type: string, enum: [nova_com_etiqueta, otimo_estado, bom_estado, com_marcas_de_uso] }
-        precoCentavos: { type: integer, minimum: 1, description: centavos inteiros, maior que zero }
+        precoCentavos: { type: integer, minimum: 1, description: "centavos inteiros, maior que zero" }
         fotos:
           type: array
           minItems: 1
@@ -1069,6 +1072,7 @@ paths:
     put:
       tags: [anuncios]
       summary: Envia o arquivo pela URL pré-assinada (a assinatura da URL autoriza; sem token)
+      security: []
       description: "Só com o armazenamento local (desenvolvimento). O servidor confere a assinatura, o prazo, o Content-Type e os primeiros bytes do arquivo. Com o Supabase Storage, o navegador envia direto ao bucket e a API confere ao publicar."
       parameters:
         - { name: chave, in: path, required: true, schema: { type: string } }
@@ -1081,10 +1085,11 @@ paths:
         "403": { description: link inválido ou vencido, content: { application/json: { schema: { $ref: "#/components/schemas/Erro" } } } }
         "409": { description: a foto já foi enviada, content: { application/json: { schema: { $ref: "#/components/schemas/Erro" } } } }
         "413": { description: passou do tamanho máximo, content: { application/json: { schema: { $ref: "#/components/schemas/Erro" } } } }
-        "415": { description: o arquivo não é uma imagem JPG, PNG ou WebP, content: { application/json: { schema: { $ref: "#/components/schemas/Erro" } } } }
+        "415": { description: "o arquivo não é uma imagem JPG, PNG ou WebP", content: { application/json: { schema: { $ref: "#/components/schemas/Erro" } } } }
     get:
       tags: [anuncios]
       summary: A foto já enviada (pública)
+      security: []
       parameters: [{ name: chave, in: path, required: true, schema: { type: string } }]
       responses:
         "200": { description: imagem, content: { image/jpeg: {}, image/png: {}, image/webp: {} } }
@@ -1130,7 +1135,7 @@ paths:
         "400": { $ref: "#/components/responses/Invalido" }
         "403": { description: o anúncio é de outra pessoa ou falta a chave Pix, content: { application/json: { schema: { $ref: "#/components/schemas/Erro" } } } }
         "404": { $ref: "#/components/responses/NaoEncontrado" }
-        "409": { description: peça reservada, vendida ou num pedido esperando o Pix, content: { application/json: { schema: { $ref: "#/components/schemas/Erro" } } } }
+        "409": { description: "peça reservada, vendida ou num pedido esperando o Pix", content: { application/json: { schema: { $ref: "#/components/schemas/Erro" } } } }
     delete:
       tags: [anuncios]
       summary: Exclui o anúncio e as fotos
@@ -1140,7 +1145,7 @@ paths:
         "204": { description: anúncio excluído }
         "403": { description: o anúncio é de outra pessoa, content: { application/json: { schema: { $ref: "#/components/schemas/Erro" } } } }
         "404": { $ref: "#/components/responses/NaoEncontrado" }
-        "409": { description: peça reservada, vendida ou num pedido esperando o Pix, content: { application/json: { schema: { $ref: "#/components/schemas/Erro" } } } }
+        "409": { description: "peça reservada, vendida ou num pedido esperando o Pix", content: { application/json: { schema: { $ref: "#/components/schemas/Erro" } } } }
   /anuncios/{id}/pausar:
     post:
       tags: [anuncios]
@@ -1150,7 +1155,7 @@ paths:
       responses:
         "200": { description: anúncio pausado, content: { application/json: { schema: { $ref: "#/components/schemas/Anuncio" } } } }
         "403": { description: o anúncio é de outra pessoa, content: { application/json: { schema: { $ref: "#/components/schemas/Erro" } } } }
-        "409": { description: já pausado, ou peça num pedido, content: { application/json: { schema: { $ref: "#/components/schemas/Erro" } } } }
+        "409": { description: "já pausado, ou peça num pedido", content: { application/json: { schema: { $ref: "#/components/schemas/Erro" } } } }
   /anuncios/{id}/reativar:
     post:
       tags: [anuncios]
@@ -1160,4 +1165,4 @@ paths:
       responses:
         "200": { description: anúncio na vitrine, content: { application/json: { schema: { $ref: "#/components/schemas/Anuncio" } } } }
         "403": { description: o anúncio é de outra pessoa, content: { application/json: { schema: { $ref: "#/components/schemas/Erro" } } } }
-        "409": { description: não está pausado, ou peça num pedido, content: { application/json: { schema: { $ref: "#/components/schemas/Erro" } } } }
+        "409": { description: "não está pausado, ou peça num pedido", content: { application/json: { schema: { $ref: "#/components/schemas/Erro" } } } }

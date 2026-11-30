@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Lucy, assistente do desaPego">
+  <!-- Lucy: ilustração da assistente virtual do desaPego (mulher negra, cabelo black power, argolas douradas) -->
+  <defs>
+    <clipPath id="lucy-recorte"><circle cx="60" cy="60" r="58"/></clipPath>
+  </defs>
+  <g clip-path="url(#lucy-recorte)">
+    <!-- fundo -->
+    <circle cx="60" cy="60" r="58" fill="#f590c8"/>
+    <circle cx="96" cy="22" r="5" fill="#fde0ef"/>
+    <path d="M18 30l2.5 5 5 2.5-5 2.5-2.5 5-2.5-5-5-2.5 5-2.5z" fill="#fde0ef"/>
+
+    <!-- cabelo black power (atrás) -->
+    <g fill="#2a1810">
+      <circle cx="60" cy="46" r="35"/>
+      <circle cx="31" cy="58" r="20"/>
+      <circle cx="89" cy="58" r="20"/>
+      <circle cx="38" cy="30" r="19"/>
+      <circle cx="82" cy="30" r="19"/>
+      <circle cx="60" cy="20" r="21"/>
+      <circle cx="27" cy="76" r="13"/>
+      <circle cx="93" cy="76" r="13"/>
+    </g>
+    <!-- textura dos cachos -->
+    <g fill="none" stroke="#4a2c1d" stroke-width="2" stroke-linecap="round">
+      <path d="M30 40a5 5 0 0 1 8-3"/>
+      <path d="M78 20a5 5 0 0 1 8 2"/>
+      <path d="M52 12a5 5 0 0 1 8-1"/>
+      <path d="M92 46a5 5 0 0 1 3 7"/>
+      <path d="M20 56a5 5 0 0 1 2-7"/>
+      <path d="M86 78a5 5 0 0 1 7 0"/>
+      <path d="M24 78a5 5 0 0 1 6-3"/>
+    </g>
+
+    <!-- pescoço e blusa -->
+    <path d="M50 76h20v18H50z" fill="#6b3f26"/>
+    <path d="M10 124c3-20 22-31 50-31s47 11 50 31z" fill="#7a2bb8" stroke="#4a1259" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M48 93l12 13 12-13" fill="#6b3f26" stroke="#4a1259" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="44" cy="110" r="2" fill="#fde0ef"/>
+    <circle cx="78" cy="113" r="2" fill="#fde0ef"/>
+
+    <!-- orelhas e argolas -->
+    <ellipse cx="38" cy="61" rx="4.5" ry="6.5" fill="#7b4a2c"/>
+    <ellipse cx="82" cy="61" rx="4.5" ry="6.5" fill="#7b4a2c"/>
+    <circle cx="37" cy="72" r="5.5" fill="none" stroke="#f2c14e" stroke-width="2.6"/>
+    <circle cx="83" cy="72" r="5.5" fill="none" stroke="#f2c14e" stroke-width="2.6"/>
+
+    <!-- rosto -->
+    <ellipse cx="60" cy="59" rx="22" ry="25" fill="#7b4a2c"/>
+    <ellipse cx="53" cy="49" rx="9" ry="5" fill="#8e5836" opacity=".6"/>
+    <!-- franja dos cachos sobre a testa -->
+    <path d="M37 52c1-15 11-22 23-22s22 7 23 22c-5-6-12-9-17-9-2 3-7 4-11 2-6 0-12 3-18 7z" fill="#2a1810"/>
+
+    <!-- sobrancelhas -->
+    <path d="M46 53q5-3.5 10-.5" fill="none" stroke="#1b0f09" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M64 52.5q5-3 10 .5" fill="none" stroke="#1b0f09" stroke-width="2.2" stroke-linecap="round"/>
+    <!-- olhos -->
+    <ellipse cx="51.5" cy="60" rx="2.6" ry="3.2" fill="#1b0f09"/>
+    <ellipse cx="68.5" cy="60" rx="2.6" ry="3.2" fill="#1b0f09"/>
+    <circle cx="52.4" cy="58.9" r=".9" fill="#ffffff"/>
+    <circle cx="69.4" cy="58.9" r=".9" fill="#ffffff"/>
+    <!-- bochechas -->
+    <circle cx="46" cy="68" r="4" fill="#f590c8" opacity=".35"/>
+    <circle cx="74" cy="68" r="4" fill="#f590c8" opacity=".35"/>
+    <!-- nariz -->
+    <path d="M59 62c-1.5 4-2.5 5.5-.5 6.5 1.5.6 3 .5 4.2-.2" fill="none" stroke="#4e2c18" stroke-width="1.7" stroke-linecap="round"/>
+    <!-- sorriso -->
+    <path d="M51 73q9 8.5 18 0q-9 3.5-18 0z" fill="#9c3b5a" stroke="#4a1259" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M54.5 74.3q5.5 2 11 0" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/>
+  </g>
+  <!-- contorno de adesivo -->
+  <circle cx="60" cy="60" r="58" fill="none" stroke="#4a1259" stroke-width="3"/>
+</svg>
