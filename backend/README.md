@@ -35,6 +35,10 @@ como defesa extra.
 
 ## Serviço de contas (`contas/`)
 
+NestJS (`contas/src/nest/`). **Documentação Swagger:** <http://localhost:3000/api/auth/docs> pelo site, ou
+<http://localhost:3002/auth/docs> direto no serviço (JSON em `/docs/json`). No ar: `https://desapego.onrender.com/api/auth/docs`.
+Para testar uma rota protegida, faça o login, copie o `accessToken` e cole em **Authorize**.
+
 | Método e rota | O que faz |
 | --- | --- |
 | `POST /auth/cadastro` | cria a conta (`nome`, `email`, `cpf`, `senha`) e já abre a sessão · 201, 400, 409, 429 |

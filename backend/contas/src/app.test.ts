@@ -150,3 +150,30 @@ it("rotas desconhecidas respondem 404 em JSON", async () => {
   const res = await request(app).get("/auth/nada").expect(404);
   expect(res.body.erro).toBeDefined();
 });
+
+describe("documentação Swagger (/auth/docs)", () => {
+  it("publica o OpenAPI com todas as rotas, o JWT nas privadas e nenhum campo sensível nas respostas", async () => {
+    const { body: doc } = await request(app).get("/auth/docs/json").expect(200);
+    expect(doc.openapi).toMatch(/^3\./);
+    const rotas = Object.entries(doc.paths as Record<string, Record<string, { security?: unknown[] }>>).flatMap(([caminho, ops]) =>
+      Object.entries(ops).map(([metodo, op]) => ({ rota: `${metodo.toUpperCase()} ${caminho}`, privada: !!op.security?.some((s) => "jwt" in (s as object)) })),
+    );
+    expect(rotas).toHaveLength(16);
+    expect(rotas).toContainEqual({ rota: "POST /auth/login", privada: false });
+    expect(rotas).toContainEqual({ rota: "GET /auth/me", privada: true });
+    expect(rotas).toContainEqual({ rota: "GET /auth/admin/usuarios", privada: true });
+    expect(doc.components.securitySchemes.jwt).toMatchObject({ type: "http", scheme: "bearer" });
+    // nenhum campo das respostas documentadas é senha, CPF ou hash (os DTOs de entrada ficam de fora)
+    const entradas = /^(Cadastro|Login|Perfil|TrocaSenha|Exclusao|ChavePix)Dto$/;
+    const camposDasRespostas = Object.entries(doc.components.schemas as Record<string, { properties?: object }>)
+      .filter(([nome]) => !entradas.test(nome))
+      .flatMap(([, schema]) => Object.keys(schema.properties ?? {}));
+    expect(camposDasRespostas).toContain("accessToken");
+    expect(camposDasRespostas.filter((c) => /senha|cpf|hash/i.test(c))).toEqual([]);
+  });
+
+  it("serve a tela do Swagger", async () => {
+    const res = await request(app).get("/auth/docs").expect(200);
+    expect(res.text).toContain("swagger-ui");
+  });
+});

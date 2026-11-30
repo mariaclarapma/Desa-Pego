@@ -9,6 +9,8 @@ import { hashToken } from "../tokens.js";
 import { esquemaCadastro, esquemaLogin } from "../validacao.js";
 import type { z } from "zod";
 import { BANCO, CONFIG, ERRO_BLOQUEADA, Recusa, RELOGIO, ValidacaoZod } from "./comum.js";
+import { ApiBody, ApiCookieAuth, ApiOkResponse, ApiCreatedResponse, ApiNoContentResponse, ApiOperation, ApiTags } from "@nestjs/swagger";
+import { CadastroDto, Erros, LoginDto, SaudeDto, SessaoDto } from "./dto.js";
 import { LimiteCadastroGuard } from "./guards.js";
 import { LimitesService, SessoesService } from "./servicos.js";
 
@@ -19,6 +21,7 @@ const ERRO_CPF_EM_USO = "este CPF já está vinculado a uma conta. se a conta é
 const SESSAO_EXPIRADA = "sessão expirada. entre de novo.";
 
 /** Cadastro, login e sessão (Req. 001): POST /auth/cadastro, /login, /refresh e /logout. */
+@ApiTags("Sessão")
 @Controller("auth")
 export class AuthController {
   constructor(
@@ -30,6 +33,8 @@ export class AuthController {
   ) {}
 
   @Get("saude")
+  @ApiOperation({ summary: "Saúde do serviço", description: "Usada pelo health check do Render." })
+  @ApiOkResponse({ type: SaudeDto })
   saude() {
     return { ok: true };
   }
@@ -37,6 +42,13 @@ export class AuthController {
   @Post("cadastro")
   @HttpCode(201)
   @UseGuards(LimiteCadastroGuard)
+  @ApiOperation({
+    summary: "Cria a conta e já abre a sessão",
+    description: "Senha com Argon2id e CPF cifrado. Devolve o token de acesso e manda o refresh token no cookie httpOnly. Limite: 10 cadastros por hora por IP.",
+  })
+  @ApiBody({ type: CadastroDto })
+  @ApiCreatedResponse({ type: SessaoDto, description: "Conta criada. O cookie desapego_refresh vem no Set-Cookie." })
+  @Erros(400, 409, 413, 429)
   async cadastrar(
     @Body(new ValidacaoZod(esquemaCadastro)) dados: z.infer<typeof esquemaCadastro>,
     @Req() req: Request,
@@ -76,6 +88,13 @@ export class AuthController {
 
   @Post("login")
   @HttpCode(200)
+  @ApiOperation({
+    summary: "Entra com e-mail e senha",
+    description: "A mesma mensagem para e-mail inexistente e senha errada. 5 erros em 15 minutos bloqueiam por 15 minutos (por e-mail e por IP).",
+  })
+  @ApiBody({ type: LoginDto })
+  @ApiOkResponse({ type: SessaoDto, description: "Sessão aberta. O cookie desapego_refresh vem no Set-Cookie." })
+  @Erros(400, 401, 403, 429)
   async entrar(
     @Body(new ValidacaoZod(esquemaLogin)) dados: z.infer<typeof esquemaLogin>,
     @Req() req: Request,
@@ -101,6 +120,13 @@ export class AuthController {
 
   @Post("refresh")
   @HttpCode(200)
+  @ApiCookieAuth("refresh")
+  @ApiOperation({
+    summary: "Renova o token de acesso",
+    description: "Usa o refresh token do cookie e troca por um novo (rotação). Um refresh token já usado derruba todas as sessões da conta.",
+  })
+  @ApiOkResponse({ type: SessaoDto })
+  @Erros(401)
   async renovar(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const token: string | undefined = req.cookies?.[this.config.cookieNome];
     const sessao = token ? await this.banco.sessaoPorHash(hashToken(token)) : undefined;
@@ -126,6 +152,9 @@ export class AuthController {
 
   @Post("logout")
   @HttpCode(204)
+  @ApiCookieAuth("refresh")
+  @ApiOperation({ summary: "Sai da conta", description: "Revoga a sessão deste aparelho e apaga o cookie." })
+  @ApiNoContentResponse({ description: "Sessão encerrada." })
   async sair(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const token: string | undefined = req.cookies?.[this.config.cookieNome];
     const sessao = token ? await this.banco.sessaoPorHash(hashToken(token)) : undefined;
