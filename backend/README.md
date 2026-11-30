@@ -5,10 +5,10 @@ Dois serviços de desenvolvimento, que sobem juntos com `npm run dev` (na raiz d
 | Serviço | Porta | O que faz |
 | --- | --- | --- |
 | **catálogo** (Express) | 3001 | peças, reservas e pedidos (dados em `db.json`, criado a partir de `db.seed.json`) e rotas de integração com API key |
-| **contas** (Express + PostgreSQL) | 3002 | cadastro, login e sessão de verdade (Módulo 01, Req. 001) |
+| **contas** (NestJS + PostgreSQL) | 3002 | cadastro, login e sessão de verdade (Módulo 01, Req. 001) |
 
 O frontend acessa os dois pela mesma origem: `/api/auth/*` vai para contas e `/api/*` para o catálogo
-(ver `frontend/next.config.ts`). No sistema final, os dois viram módulos do backend NestJS
+(ver `frontend/next.config.ts`). O serviço de contas já é NestJS (`contas/src/nest/`); catálogo e pedidos migram depois
 ([arquitetura](../docs/ARQUITETURA.md)).
 
 ```bash
