@@ -8,6 +8,7 @@ import { ArmazenamentoLocal } from "./fotos.js";
 import { armazenamentoSupabaseDoAmbiente } from "./fotos-supabase.js";
 import { gestaoPorHttp } from "./gestao.js";
 import { abrirLoja, abrirLojaBanco, type BancoCatalogo } from "./loja.js";
+import { lerReservaMinutos } from "./regras.js";
 
 const caminho = (relativo: string) => fileURLToPath(new URL(relativo, import.meta.url));
 
@@ -40,7 +41,7 @@ const app = criarAppCatalogo(loja, {
   apiKeys,
   gestao,
   trustProxy: lerTrustProxy(process.env.TRUST_PROXY),
-  reservaMinutos: 15,
+  reservaMinutos: lerReservaMinutos(process.env.RESERVA_MINUTOS),
   freteCentavos: 1990,
   jwtSegredo,
   webhookSegredo: process.env.PIX_WEBHOOK_SEGREDO || undefined,
@@ -54,9 +55,11 @@ app.listen(porta, "127.0.0.1", () => {
   if (process.env.NODE_ENV === "production" && !fotosSupabase) console.warn("[catalogo] sem SUPABASE_URL/SUPABASE_SECRET_KEY: as fotos somem a cada deploy.");
 });
 
-// a cada minuto, cancela os pedidos com o Pix vencido (aqui e no Módulo 05) e devolve as peças
+// a cada minuto: cancela os pedidos com o Pix vencido (aqui e no Módulo 05), devolve as peças
+// e grava como disponíveis as reservas da sacola que venceram
 setInterval(() => {
   app.compras.expirarVencidos().catch((erro) => console.error("[catalogo] expirar pedidos:", erro));
+  app.compras.liberarReservasVencidas().catch((erro) => console.error("[catalogo] liberar reservas:", erro));
 }, 60_000).unref();
 
 // a cada hora, apaga os envios de foto que ficaram 24 horas sem entrar em anúncio
