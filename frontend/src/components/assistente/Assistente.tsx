@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ASSISTENTE, linkWhatsapp, type ConfigAssistente } from "@/lib/assistente/config";
@@ -91,12 +92,13 @@ export function Assistente({ config = ASSISTENTE }: { config?: ConfigAssistente 
       const resposta = await fetch(config.rotaApi, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mensagens: conversa.slice(-config.limites.mensagens) }),
+        // só papel e texto vão para o servidor (o "encaminhar" é só da tela)
+        body: JSON.stringify({ mensagens: conversa.slice(-config.limites.mensagens).map(({ papel, texto }) => ({ papel, texto })) }),
       });
       if (resposta.status === 429) throw new Error(textos.limite);
-      const corpo = (await resposta.json().catch(() => null)) as { resposta?: string } | null;
+      const corpo = (await resposta.json().catch(() => null)) as { resposta?: string; encaminhar?: boolean } | null;
       if (!resposta.ok || !corpo?.resposta) throw new Error(textos.erro);
-      setMensagens((atual) => [...atual, { papel: "assistente", texto: corpo.resposta! }]);
+      setMensagens((atual) => [...atual, { papel: "assistente", texto: corpo.resposta!, encaminhar: corpo.encaminhar === true }]);
     } catch (e) {
       setErro(e instanceof Error && e.message === textos.limite ? textos.limite : textos.erro);
     } finally {
@@ -141,9 +143,10 @@ export function Assistente({ config = ASSISTENTE }: { config?: ConfigAssistente 
         aria-label={aberto ? textos.fechar : textos.abrir}
         aria-expanded={aberto}
         aria-controls={aberto ? idPainel : undefined}
-        className="fixed right-3 bottom-3 z-40 grid size-14 place-items-center rounded-full border-2 border-roxo bg-violeta text-nevoa shadow-[4px_4px_0_0_var(--color-roxo)] transition-[transform,box-shadow] duration-200 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_var(--color-roxo)] active:translate-x-1 active:translate-y-1 active:shadow-none md:right-6 md:bottom-6"
+        className="fixed right-3 bottom-3 z-40 grid size-14 place-items-center overflow-hidden rounded-full border-2 border-roxo bg-violeta text-nevoa shadow-[4px_4px_0_0_var(--color-roxo)] transition-[transform,box-shadow] duration-200 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_var(--color-roxo)] active:translate-x-1 active:translate-y-1 active:shadow-none md:right-6 md:bottom-6"
       >
-        {aberto ? <IconeFechar tamanho={26} /> : <IconeChat />}
+        {/* fechado: o rosto da assistente; aberto: o X */}
+        {aberto ? <IconeFechar tamanho={26} /> : <Image src={config.avatar} alt="" width={56} height={56} className="size-full" priority />}
       </button>
 
       {aberto ? (
@@ -155,9 +158,7 @@ export function Assistente({ config = ASSISTENTE }: { config?: ConfigAssistente 
           className="fixed inset-x-3 top-20 bottom-20 z-50 flex flex-col overflow-hidden rounded-[1.25rem] border-2 border-roxo bg-nevoa text-roxo shadow-[5px_5px_0_0_var(--color-roxo)] md:inset-x-auto md:top-auto md:right-6 md:bottom-24 md:h-[min(36rem,calc(100dvh-8rem))] md:w-96"
         >
           <header className="flex items-center gap-3 border-b-2 border-roxo px-4 py-3">
-            <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full border-2 border-roxo bg-rosa font-display text-lg font-semibold text-roxo">
-              {config.avatar}
-            </span>
+            <Image src={config.avatar} alt="" width={48} height={48} className="size-12 shrink-0 rounded-full" />
             <div className="min-w-0 flex-1">
               <h2 id={idTitulo} className="font-display text-lg leading-tight font-semibold">
                 {config.nome}
@@ -168,16 +169,6 @@ export function Assistente({ config = ASSISTENTE }: { config?: ConfigAssistente 
               <IconeFechar />
             </button>
           </header>
-
-          <a
-            href={whatsapp}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="border-b-2 border-roxo/15 px-4 py-2 text-sm font-semibold text-roxo underline underline-offset-2 hover:text-violeta"
-          >
-            {textos.falarComPessoa} · {config.whatsapp.exibicao}
-            <span className="sr-only"> no WhatsApp, abre em outra aba</span>
-          </a>
 
           <div role="log" aria-live="polite" aria-relevant="additions" aria-label={`conversa com a ${config.nome}`} className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
             <Balao papel="assistente" texto={textos.boasVindas} />
@@ -200,7 +191,7 @@ export function Assistente({ config = ASSISTENTE }: { config?: ConfigAssistente 
               </div>
             ) : null}
             {mensagens.map((m, i) => (
-              <Balao key={i} papel={m.papel} texto={m.texto} />
+              <Balao key={i} {...m} whatsapp={m.encaminhar ? { href: whatsapp, rotulo: textos.falarComPessoa } : undefined} />
             ))}
             {carregando ? (
               <p className="text-sm text-roxo-soft italic" role="status">
@@ -250,26 +241,41 @@ export function Assistente({ config = ASSISTENTE }: { config?: ConfigAssistente 
   );
 }
 
-function Balao({ papel, texto }: Mensagem) {
+function Balao({ papel, texto, whatsapp }: Mensagem & { whatsapp?: { href: string; rotulo: string } }) {
   const daPessoa = papel === "usuario";
   return (
-    <div
-      className={`max-w-[85%] rounded-2xl border-2 border-roxo px-3 py-2 text-sm leading-relaxed break-words ${
-        daPessoa ? "ml-auto rounded-br-sm bg-violeta text-nevoa" : "rounded-bl-sm bg-white text-roxo"
-      }`}
-    >
-      <span className="sr-only">{daPessoa ? "você: " : "assistente: "}</span>
-      {/* o texto da pessoa é sempre texto puro; só a resposta da assistente ganha negrito e links */}
-      {daPessoa ? <span className="whitespace-pre-wrap">{texto}</span> : <TextoFormatado texto={texto} />}
+    <div className={`max-w-[85%] ${daPessoa ? "ml-auto" : ""}`}>
+      <div
+        className={`rounded-2xl border-2 border-roxo px-3 py-2 text-sm leading-relaxed break-words ${
+          daPessoa ? "rounded-br-sm bg-violeta text-nevoa" : "rounded-bl-sm bg-white text-roxo"
+        }`}
+      >
+        <span className="sr-only">{daPessoa ? "você: " : "assistente: "}</span>
+        {/* o texto da pessoa é sempre texto puro; só a resposta da assistente ganha negrito e links */}
+        {daPessoa ? <span className="whitespace-pre-wrap">{texto}</span> : <TextoFormatado texto={texto} />}
+      </div>
+      {/* só quando a assistente não sabe responder ou o caso precisa da equipe */}
+      {whatsapp ? (
+        <a
+          href={whatsapp.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-2 inline-flex items-center gap-2 rounded-full border-2 border-roxo bg-rosa px-3 py-1.5 text-sm font-semibold text-roxo shadow-[2px_2px_0_0_var(--color-roxo)] transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5"
+        >
+          <IconeWhatsapp />
+          {whatsapp.rotulo}
+          <span className="sr-only"> (abre em outra aba)</span>
+        </a>
+      ) : null}
     </div>
   );
 }
 
-function IconeChat() {
+function IconeWhatsapp() {
   return (
-    <svg width={28} height={28} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12Z" />
-      <path d="M8.5 11h.01M12 11h.01M15.5 11h.01" strokeWidth={2.6} />
+    <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z" />
+      <path d="M9 9.5c.3 2 2.4 4.3 4.6 4.9l1.2-1.1 1.8.9c-.2 1-1 1.7-2 1.7-3.4-.3-6.8-3.6-7-7 0-1 .7-1.8 1.7-2l.9 1.8z" />
     </svg>
   );
 }
