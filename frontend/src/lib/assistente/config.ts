@@ -15,8 +15,6 @@ export interface ConfigAssistente {
   rotaApi: string;
   /** O chat não aparece em caminhos que começam com estes prefixos. */
   esconderEm: string[];
-  /** Chave do localStorage que lembra que o balão já foi fechado. */
-  chaveBalao: string;
   whatsapp: {
     /** Como o número aparece na tela e no prompt. */
     exibicao: string;
@@ -58,14 +56,14 @@ export const ASSISTENTE: ConfigAssistente = {
   avatar: "/assistente/lucy.svg",
   rotaApi: "/api/assistente",
   esconderEm: ["/admin"],
-  chaveBalao: "desapego:assistente:balao-fechado",
   whatsapp: {
     exibicao: "(61) 99999-0000",
     digitos: "5561999990000",
     mensagem: "Oi! Vim do site do desaPego e preciso de ajuda.",
   },
   textos: {
-    balao: "Qualquer dúvida, fala comigo!",
+    // balão de convite: aparece toda vez que a pessoa entra no site (fechar vale só para aquela visita)
+    balao: "Oi! Eu sou a Lucy. Qualquer dúvida, conta comigo!",
     abrir: "abrir o chat com a assistente",
     fechar: "fechar o chat",
     fecharBalao: "fechar o aviso do chat",

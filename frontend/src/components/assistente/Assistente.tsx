@@ -18,7 +18,9 @@ import { TextoFormatado } from "./TextoFormatado";
 export function Assistente({ config = ASSISTENTE }: { config?: ConfigAssistente }) {
   const caminho = usePathname() ?? "";
   const [aberto, setAberto] = useState(false);
-  const [balao, setBalao] = useState(false);
+  // o balão aparece toda vez que a pessoa entra no site; fechar vale só para esta visita
+  // (o componente fica no layout, então trocar de página sem recarregar não traz o balão de volta)
+  const [balao, setBalao] = useState(true);
   const [mensagens, setMensagens] = useState<Mensagem[]>([]);
   const [rascunho, setRascunho] = useState("");
   const [carregando, setCarregando] = useState(false);
@@ -32,15 +34,6 @@ export function Assistente({ config = ASSISTENTE }: { config?: ConfigAssistente 
   const idCampo = useId();
   const { textos } = config;
   const whatsapp = linkWhatsapp(config);
-
-  // o balão só aparece depois de montar (o localStorage não existe no servidor)
-  useEffect(() => {
-    try {
-      setBalao(localStorage.getItem(config.chaveBalao) !== "1");
-    } catch {
-      setBalao(true);
-    }
-  }, [config.chaveBalao]);
 
   // ao abrir, o foco vai para o campo; Esc fecha de qualquer lugar da página e devolve o foco ao botão
   useEffect(() => {
@@ -61,17 +54,8 @@ export function Assistente({ config = ASSISTENTE }: { config?: ConfigAssistente 
 
   if (config.esconderEm.some((prefixo) => caminho === prefixo || caminho.startsWith(`${prefixo}/`))) return null;
 
-  function esconderBalao() {
-    setBalao(false);
-    try {
-      localStorage.setItem(config.chaveBalao, "1");
-    } catch {
-      // navegação privada sem armazenamento: o balão só some nesta visita
-    }
-  }
-
   function abrir() {
-    esconderBalao();
+    setBalao(false);
     setAberto(true);
   }
 
@@ -123,11 +107,21 @@ export function Assistente({ config = ASSISTENTE }: { config?: ConfigAssistente 
   return (
     <>
       {balao && !aberto ? (
-        <div className="fixed right-3 bottom-20 z-40 flex max-w-[15rem] items-start gap-2 rounded-2xl border-2 border-roxo bg-nevoa py-2 pr-2 pl-4 text-sm font-semibold text-roxo shadow-[3px_3px_0_0_var(--color-roxo)] md:right-6 md:bottom-24">
-          <p className="py-1">{textos.balao}</p>
+        <div className="fixed right-3 bottom-20 z-40 flex max-w-[17rem] animate-surgir items-center gap-3 rounded-2xl border-2 border-roxo bg-nevoa py-2 pr-2 pl-2 text-sm font-semibold text-roxo shadow-[3px_3px_0_0_var(--color-roxo)] md:right-6 md:bottom-24">
+          {/* o rosto da Lucy é decorativo: o texto do balão já diz quem ela é */}
+          <Image
+            src={config.avatar}
+            alt=""
+            width={48}
+            height={48}
+            className="size-12 shrink-0 rounded-full border-2 border-roxo bg-violeta"
+          />
+          <button type="button" onClick={abrir} className="py-1 text-left hover:underline">
+            {textos.balao}
+          </button>
           <button
             type="button"
-            onClick={esconderBalao}
+            onClick={() => setBalao(false)}
             aria-label={textos.fecharBalao}
             className="grid size-8 shrink-0 place-items-center rounded-full hover:bg-rosa-100"
           >

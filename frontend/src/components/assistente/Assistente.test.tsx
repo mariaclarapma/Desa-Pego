@@ -29,16 +29,26 @@ async function abrir() {
 }
 
 describe("Assistente", () => {
-  it("mostra o balão; fechar o balão vale para as próximas visitas", async () => {
+  it("mostra o balão com o rosto da Lucy toda vez que a pessoa entra no site; fechar vale só para a visita", async () => {
     const usuario = userEvent.setup();
-    const { unmount } = render(<Assistente />);
-    expect(await screen.findByText(ASSISTENTE.textos.balao)).toBeInTheDocument();
+    const { container, unmount } = render(<Assistente />);
+    expect(screen.getByText(ASSISTENTE.textos.balao)).toBeInTheDocument();
+    expect(container.querySelectorAll(`img[src="${ASSISTENTE.avatar}"]`)).toHaveLength(2); // no balão e no botão
     await usuario.click(screen.getByRole("button", { name: ASSISTENTE.textos.fecharBalao }));
     expect(screen.queryByText(ASSISTENTE.textos.balao)).not.toBeInTheDocument();
     unmount();
 
+    // nova entrada no site: o balão volta
     render(<Assistente />);
     await act(async () => {});
+    expect(screen.getByText(ASSISTENTE.textos.balao)).toBeInTheDocument();
+  });
+
+  it("clicar no texto do balão abre o chat", async () => {
+    const usuario = userEvent.setup();
+    render(<Assistente />);
+    await usuario.click(screen.getByRole("button", { name: ASSISTENTE.textos.balao }));
+    expect(screen.getByRole("dialog", { name: "Lucy" })).toBeInTheDocument();
     expect(screen.queryByText(ASSISTENTE.textos.balao)).not.toBeInTheDocument();
   });
 
@@ -53,7 +63,6 @@ describe("Assistente", () => {
     expect(within(painel).getByText(ASSISTENTE.textos.boasVindas)).toBeInTheDocument();
     expect(within(painel).getAllByRole("listitem")).toHaveLength(3);
     expect(screen.queryByText(ASSISTENTE.textos.balao)).not.toBeInTheDocument();
-    expect(localStorage.getItem(ASSISTENTE.chaveBalao)).toBe("1");
   });
 
   it("envia com Enter, mostra 'digitando…' e a resposta com link para a peça", async () => {

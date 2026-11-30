@@ -33,6 +33,19 @@
   --animate-marquee: marquee 28s linear infinite;
   --animate-spin-slow: spin 18s linear infinite;
   --animate-wiggle: wiggle 0.5s ease-in-out;
+  --animate-surgir: surgir 0.4s ease-out 0.6s both;
+
+  /* entrada do balão da assistente: sobe e aparece, um pouco depois de a página carregar */
+  @keyframes surgir {
+    from {
+      opacity: 0;
+      transform: translateY(0.75rem) scale(0.95);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
 
   @keyframes marquee {
     from {
