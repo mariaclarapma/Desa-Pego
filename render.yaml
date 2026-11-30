@@ -41,6 +41,10 @@ services:
         sync: false
       - key: SUPABASE_SECRET_KEY
         sync: false
+      # assistente virtual (docs/ASSISTENTE.md): chave do Gemini, só no painel. Sem ela, o chat
+      # responde só com o link do WhatsApp. O modelo (GEMINI_MODELO) é opcional: padrão gemini-2.5-flash.
+      - key: GEMINI_API_KEY
+        sync: false
       # o Next.js (loopback) e o balanceador do Render (rede interna) ficam na frente do serviço de contas
       - key: TRUST_PROXY
         value: loopback, uniquelocal

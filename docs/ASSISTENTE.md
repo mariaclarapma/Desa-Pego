@@ -1,0 +1,63 @@
+# Assistente virtual (Pega)
+
+Botão flutuante no canto inferior direito de todas as páginas (menos `/admin`) que abre um chat com a
+assistente virtual. Ela tira dúvidas sobre o site e indica peças da vitrine, com link.
+
+## Como funciona
+
+```
+navegador ── POST /api/assistente ──> rota do Next.js ──> GET /pecas (catálogo)
+   (Assistente.tsx)                        │
+                                           ├─ monta o prompt: docs/assistente/prompt-sistema.md
+                                           │    + base-conhecimento.md + peças encontradas
+                                           └─ Gemini (generateContent), com GEMINI_API_KEY
+```
+
+1. O navegador manda as últimas mensagens da conversa (até 12; cada mensagem da pessoa com até 600 caracteres).
+2. A rota limita a **15 mensagens por minuto por IP** (em memória, como o resto do projeto).
+3. Ela busca as peças ativas do catálogo (fica 60 s em memória) e escolhe até 5 parecidas com o pedido:
+   palavras-chave, tamanho e preço máximo, nunca peça vendida (`src/lib/assistente/pecas.ts`).
+4. Monta o prompt de sistema trocando os marcadores do arquivo: `{{contexto}}` pela base inteira, `{{pecas}}`
+   pelas peças (uma por linha, com link `/peca/{id}`) e `{{whatsapp_suporte}}` / `{{link_whatsapp}}` pelo
+   WhatsApp da configuração. O nome e o e-mail da pessoa **não** vão para o modelo.
+5. Chama o Gemini. **Sem chave, ou se o modelo falhar, a rota responde com o link do WhatsApp**: o chat nunca
+   quebra o site.
+6. O navegador mostra a resposta só como texto, **negrito** e links (páginas do site e `https://`), sem
+   `dangerouslySetInnerHTML` (`src/lib/assistente/formatar.ts`).
+
+A rota `/api/assistente` é do próprio Next.js e tem prioridade sobre o rewrite de `/api/*` para o catálogo
+(`next.config.ts`). A CSP não muda, porque o Gemini é chamado só pelo servidor.
+
+## Configurar a chave
+
+1. Crie uma chave em <https://aistudio.google.com/apikey>.
+2. Local: no `.env` da raiz, preencha `GEMINI_API_KEY=` (e, se quiser, `GEMINI_MODELO=`; o padrão é
+   `gemini-2.5-flash`).
+3. Render: em **Environment**, crie `GEMINI_API_KEY` (já está no `render.yaml` com `sync: false`) e faça um deploy.
+
+A chave fica **só no servidor**: nunca no Git, no navegador ou em variável `NEXT_PUBLIC_`.
+
+**Privacidade:** as mensagens do chat vão para o Google. No plano gratuito do Gemini, o Google pode usar as
+conversas para melhorar os modelos. Por isso a boas-vindas pede para não enviar senha, CPF nem dados de cartão.
+
+## Onde mudar cada coisa
+
+| O quê | Onde |
+| --- | --- |
+| Nome, avatar, WhatsApp, textos, sugestões, limites | `frontend/src/lib/assistente/config.ts` |
+| O que a assistente sabe e como responde | `docs/assistente/prompt-sistema.md` e `base-conhecimento.md` ([README](assistente/README.md)) |
+| Nomes dos arquivos do prompt | `ARQUIVOS_PROMPT` em `frontend/src/lib/assistente/servidor.ts` (ou `ASSISTENTE_PASTA` no ambiente) |
+| Limite por IP | `frontend/src/app/api/assistente/route.ts` |
+
+O WhatsApp `(61) 99999-0000` é **fictício**: troque pelo número real em `config.ts` antes de publicar.
+
+**Para reaproveitar em outro site:** copie `src/lib/assistente/`, `src/components/assistente/` e
+`src/app/api/assistente/`, troque o `config.ts` e os arquivos do prompt, e ajuste `buscarPecasAtivas` (ou
+remova a parte das peças) para o catálogo da outra plataforma.
+
+## Testes
+
+- `src/lib/assistente/*.test.ts`: escolha das peças, formatação do texto e validação da conversa.
+- `src/app/api/assistente/route.test.ts`: a rota com o catálogo e o Gemini simulados (prompt montado, sem chave,
+  modelo fora, catálogo fora, validação e limite por IP).
+- `src/components/assistente/Assistente.test.tsx`: abre, envia, mostra erro, Esc fecha, não aparece em `/admin`.

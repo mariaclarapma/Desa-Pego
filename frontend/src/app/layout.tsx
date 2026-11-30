@@ -4,6 +4,7 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { AplicarPreferencias } from "@/components/acessibilidade/AplicarPreferencias";
 import { BarraAcessibilidade } from "@/components/acessibilidade/BarraAcessibilidade";
+import { Assistente } from "@/components/assistente/Assistente";
 import { SCRIPT_PREFERENCIAS } from "@/lib/preferencias";
 import "./globals.css";
 
@@ -70,6 +71,7 @@ export default function RootLayout({
         <main id="conteudo">{children}</main>
         <SiteFooter />
         <BarraAcessibilidade />
+        <Assistente />
         <AplicarPreferencias />
       </body>
     </html>
