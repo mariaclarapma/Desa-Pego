@@ -31,11 +31,22 @@ A rota `/api/assistente` é do próprio Next.js e tem prioridade sobre o rewrite
 ## Configurar a chave
 
 1. Crie uma chave em <https://aistudio.google.com/apikey>.
-2. Local: no `.env` da raiz, preencha `GEMINI_API_KEY=` (e, se quiser, `GEMINI_MODELO=`; o padrão é
-   `gemini-2.5-flash`).
+2. Local: no `.env` da raiz, preencha `GEMINI_API_KEY=`.
 3. Render: em **Environment**, crie `GEMINI_API_KEY` (já está no `render.yaml` com `sync: false`) e faça um deploy.
 
 A chave fica **só no servidor**: nunca no Git, no navegador ou em variável `NEXT_PUBLIC_`.
+
+### Modelo
+
+`GEMINI_MODELO` aceita um modelo ou uma lista separada por vírgula. A rota tenta em ordem e passa para o
+próximo quando um responde 503 (sobrecarregado), 429 (sem cota) ou 404 (indisponível para a conta). Vazio, vale
+`gemini-3.5-flash-lite, gemini-3.8-flash, gemini-flash-latest` (`MODELOS_PADRAO` em `servidor.ts`).
+
+O Google aposenta modelos para contas novas: em 30/11/2026, o `gemini-2.5-flash` já respondia 404 para uma
+chave criada naquele dia. Para ver os modelos da sua chave:
+`curl -H "x-goog-api-key: $GEMINI_API_KEY" "https://generativelanguage.googleapis.com/v1beta/models?pageSize=200"`.
+
+A rota não envia `thinkingConfig`: os modelos novos recusam o `thinkingBudget` com erro 400.
 
 **Privacidade:** as mensagens do chat vão para o Google. No plano gratuito do Gemini, o Google pode usar as
 conversas para melhorar os modelos. Por isso a boas-vindas pede para não enviar senha, CPF nem dados de cartão.

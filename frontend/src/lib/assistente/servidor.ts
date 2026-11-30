@@ -132,24 +132,65 @@ export function limparCaches() {
 
 // ---------------------------------------------------------------- Gemini
 
-export const MODELO_PADRAO = "gemini-2.5-flash";
+/**
+ * Modelos tentados em ordem: se um estiver sobrecarregado (503), sem cota (429) ou indisponível para a
+ * conta (404), vai para o próximo. O Google aposenta modelos para contas novas (o gemini-2.5-flash, por
+ * exemplo), então vale conferir de tempos em tempos (docs/ASSISTENTE.md).
+ */
+export const MODELOS_PADRAO = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-flash-latest"];
+
+/** GEMINI_MODELO aceita um modelo ou uma lista separada por vírgula. Vazio = MODELOS_PADRAO. */
+export function lerModelos(valor: string | undefined): string[] {
+  const modelos = (valor ?? "")
+    .split(",")
+    .map((m) => m.trim())
+    .filter(Boolean);
+  if (modelos.some((m) => !/^[\w.-]+$/.test(m))) throw new Error("GEMINI_MODELO inválido.");
+  return modelos.length ? modelos : MODELOS_PADRAO;
+}
+
+/** Erro do Gemini com o status HTTP, para decidir se vale tentar outro modelo. */
+export class ErroGemini extends Error {
+  constructor(
+    readonly status: number,
+    mensagem: string,
+  ) {
+    super(mensagem);
+  }
+}
+
+/** Status em que outro modelo pode dar certo: indisponível para a conta, sem cota ou sobrecarregado. */
+const TENTAR_OUTRO = new Set([404, 429, 500, 503]);
 
 /**
- * Chama o Gemini (API REST generateContent) com o prompt de sistema e a conversa.
- * Devolve o texto da resposta, ou lança erro (sem resposta, bloqueio de segurança, tempo esgotado).
+ * Chama o Gemini (API REST generateContent) com o prompt de sistema e a conversa, tentando os modelos
+ * em ordem. Devolve o texto da resposta, ou lança o último erro.
  */
 export async function chamarGemini({
   chave,
-  modelo = MODELO_PADRAO,
+  modelos = MODELOS_PADRAO,
   sistema,
   mensagens,
 }: {
   chave: string;
-  modelo?: string;
+  modelos?: string[];
   sistema: string;
   mensagens: Mensagem[];
 }): Promise<string> {
-  if (!/^[\w.-]+$/.test(modelo)) throw new Error("GEMINI_MODELO inválido.");
+  let ultimoErro: unknown = new Error("nenhum modelo configurado.");
+  for (const modelo of modelos) {
+    try {
+      return await chamarModelo(chave, modelo, sistema, mensagens);
+    } catch (erro) {
+      ultimoErro = erro;
+      if (!(erro instanceof ErroGemini && TENTAR_OUTRO.has(erro.status))) throw erro;
+      console.warn(`[assistente] ${modelo} respondeu ${erro.status}: tentando o próximo modelo.`);
+    }
+  }
+  throw ultimoErro;
+}
+
+async function chamarModelo(chave: string, modelo: string, sistema: string, mensagens: Mensagem[]): Promise<string> {
   const resposta = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
     method: "POST",
     // a chave vai no cabeçalho, e não na URL, para não aparecer em logs de endereço
@@ -157,18 +198,15 @@ export async function chamarGemini({
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: sistema }] },
       contents: mensagens.map((m) => ({ role: m.papel === "usuario" ? "user" : "model", parts: [{ text: m.texto }] })),
-      generationConfig: {
-        temperature: 0.4,
-        maxOutputTokens: 800,
-        // respostas curtas de atendimento: sem "pensamento" estendido, que só gastaria tempo e cota
-        thinkingConfig: { thinkingBudget: 0 },
-      },
+      // sem thinkingConfig: os modelos novos recusam o thinkingBudget (erro 400). O limite é folgado porque,
+      // nos modelos que "pensam", o raciocínio também conta nos tokens de saída.
+      generationConfig: { temperature: 0.4, maxOutputTokens: 2048 },
     }),
     signal: AbortSignal.timeout(20_000),
   });
-  if (!resposta.ok) throw new Error(`Gemini respondeu ${resposta.status}`);
+  if (!resposta.ok) throw new ErroGemini(resposta.status, `Gemini (${modelo}) respondeu ${resposta.status}`);
   const dados = (await resposta.json()) as { candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[] };
   const texto = dados.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("").trim();
-  if (!texto) throw new Error(`Gemini sem texto (${dados.candidates?.[0]?.finishReason ?? "sem candidato"})`);
+  if (!texto) throw new Error(`Gemini (${modelo}) sem texto (${dados.candidates?.[0]?.finishReason ?? "sem candidato"})`);
   return texto;
 }

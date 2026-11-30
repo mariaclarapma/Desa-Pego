@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { ASSISTENTE, linkWhatsapp } from "@/lib/assistente/config";
 import { validarConversa } from "@/lib/assistente/conversa";
 import { escolherPecas, lerPedido, listarParaPrompt, type PecaVitrine } from "@/lib/assistente/pecas";
-import { buscarPecasAtivas, chamarGemini, criarLimite, ipDaRequisicao, lerArquivosPrompt, MODELO_PADRAO, montarPrompt } from "@/lib/assistente/servidor";
+import { buscarPecasAtivas, chamarGemini, criarLimite, ipDaRequisicao, lerArquivosPrompt, lerModelos, montarPrompt } from "@/lib/assistente/servidor";
 
 /**
  * POST /api/assistente: uma resposta da assistente virtual.
@@ -57,7 +57,7 @@ export async function POST(requisicao: Request) {
     const { prompt, base } = await lerArquivosPrompt();
     const pecas = await pecasParaConversa(conversa.mensagens.filter((m) => m.papel === "usuario").map((m) => m.texto));
     const sistema = montarPrompt(prompt, base, pecas, ASSISTENTE);
-    const resposta = await chamarGemini({ chave, modelo: process.env.GEMINI_MODELO?.trim() || MODELO_PADRAO, sistema, mensagens: conversa.mensagens });
+    const resposta = await chamarGemini({ chave, modelos: lerModelos(process.env.GEMINI_MODELO), sistema, mensagens: conversa.mensagens });
     return NextResponse.json({ resposta });
   } catch (erro) {
     // só o motivo vai para o log: nem a conversa nem a chave

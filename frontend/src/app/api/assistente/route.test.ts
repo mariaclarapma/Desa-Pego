@@ -62,7 +62,7 @@ describe("POST /api/assistente", () => {
     expect(await res.json()).toEqual({ resposta: "Achei a [Jaqueta jeans azul](/peca/jaqueta-m)!" });
 
     const { url, init } = chamadaGemini();
-    expect(url).toBe("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent");
+    expect(url).toBe("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent");
     // a chave vai no cabeçalho, e não na URL
     expect((init!.headers as Record<string, string>)["x-goog-api-key"]).toBe("chave-de-teste");
     expect(url).not.toContain("chave-de-teste");
@@ -78,9 +78,27 @@ describe("POST /api/assistente", () => {
   });
 
   it("usa o modelo de GEMINI_MODELO", async () => {
-    process.env.GEMINI_MODELO = "gemini-2.5-flash-lite";
+    process.env.GEMINI_MODELO = "gemini-3.8-flash";
     await pedir(conversa("oi"));
-    expect(chamadaGemini().url).toContain("/models/gemini-2.5-flash-lite:generateContent");
+    expect(chamadaGemini().url).toContain("/models/gemini-3.8-flash:generateContent");
+  });
+
+  it("modelo sobrecarregado (503) ou indisponível (404): tenta o próximo da lista", async () => {
+    process.env.GEMINI_MODELO = "modelo-a, modelo-b, modelo-c";
+    const respostas = [new Response("cheio", { status: 503 }), new Response("sumiu", { status: 404 })];
+    respostaGemini = () => respostas.shift() ?? Response.json({ candidates: [{ content: { parts: [{ text: "oi do c" }] } }] });
+    const res = await pedir(conversa("oi"));
+    expect(await res.json()).toEqual({ resposta: "oi do c" });
+    const modelos = chamadas.filter((c) => c.url.includes("generativelanguage")).map((c) => c.url.match(/models\/([^:]+):/)![1]);
+    expect(modelos).toEqual(["modelo-a", "modelo-b", "modelo-c"]);
+  });
+
+  it("erro que outro modelo não resolve (400) não tenta os próximos", async () => {
+    process.env.GEMINI_MODELO = "modelo-a,modelo-b";
+    respostaGemini = () => new Response("pedido inválido", { status: 400 });
+    const res = await pedir(conversa("oi"));
+    expect((await res.json()).semModelo).toBe(true);
+    expect(chamadas.filter((c) => c.url.includes("generativelanguage"))).toHaveLength(1);
   });
 
   it("sem GEMINI_API_KEY responde 200 com o WhatsApp, sem chamar ninguém", async () => {
