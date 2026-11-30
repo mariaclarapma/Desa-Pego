@@ -300,6 +300,19 @@ components:
         campos: { type: object, additionalProperties: { type: string }, description: "vazio (reservado para outros armazenamentos)" }
         expiraEm: { type: string, format: date-time }
         url: { type: string, description: "endereço público da foto depois de publicada no anúncio" }
+    PedidoCheckout:
+      type: object
+      description: Pedido do checkout (catálogo), com o Pix. Não é o pedido do Módulo 05.
+      properties:
+        id: { type: string }
+        status: { type: string, enum: [aguardando_pagamento, pago, cancelado] }
+        subtotalCentavos: { type: integer }
+        freteCentavos: { type: integer }
+        totalCentavos: { type: integer }
+        pixCopiaECola: { type: string }
+        pixExpiraEm: { type: string, format: date-time, description: "5 minutos depois do pedido" }
+        criadoEm: { type: string, format: date-time }
+        pedidosGestao: { type: array, items: { type: object, properties: { vendedoraId: { type: string }, pedidoId: { type: string } } } }
     Erro:
       type: object
       required: [erro]
@@ -909,8 +922,7 @@ paths:
                 endereco: { type: object, additionalProperties: { type: string } }
                 itens: { type: array, minItems: 1, maxItems: 20, items: { type: string }, description: ids das peças reservadas }
       responses:
-        "201":
-          description: pedido aguardando pagamento, com `pixCopiaECola` e `pedidosGestao` (um por vendedora)
+        "201": { description: "pedido aguardando pagamento; o Pix vale 5 minutos e a reserva das peças é estendida até lá, sem encurtar", content: { application/json: { schema: { $ref: "#/components/schemas/PedidoCheckout" } } } }
         "400": { $ref: "#/components/responses/Invalido" }
         "401": { $ref: "#/components/responses/SemLogin" }
         "403": { description: a peça é da própria compradora }
@@ -924,7 +936,7 @@ paths:
       security: [{ token: [] }]
       parameters: [{ $ref: "#/components/parameters/id" }]
       responses:
-        "200": { description: pedido }
+        "200": { description: pedido, content: { application/json: { schema: { $ref: "#/components/schemas/PedidoCheckout" } } } }
         "401": { $ref: "#/components/responses/SemLogin" }
         "404": { $ref: "#/components/responses/NaoEncontrado" }
   /integracao/pagamentos/{id}/confirmar:
@@ -942,6 +954,36 @@ paths:
         "404": { $ref: "#/components/responses/NaoEncontrado" }
         "409": { description: o prazo do Pix acabou e o pedido foi cancelado }
         "502": { description: o serviço de pedidos (Módulo 05) não respondeu }
+  /integracao/pix/webhook:
+    post:
+      tags: [interno]
+      summary: Aviso assinado do provedor de Pix (catálogo). Confirma o pagamento do pedido.
+      description: |
+        A autenticação é a assinatura, não a API key: o cabeçalho `X-Assinatura` leva o HMAC-SHA256, em
+        hexadecimal, do corpo exato da requisição, com o segredo `PIX_WEBHOOK_SEGREDO`. Idempotente pelo
+        `idEvento`: um evento repetido responde 200 e não repete nada. O formato é do projeto (o Pix é simulado).
+        Sem o segredo configurado, a rota responde 503.
+      security: []
+      parameters:
+        - { name: X-Assinatura, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idEvento, pedidoId]
+              properties:
+                idEvento: { type: string, maxLength: 100 }
+                pedidoId: { type: string }
+      responses:
+        "200": { description: pedido pago (ou já estava), content: { application/json: { schema: { type: object, properties: { id: { type: string }, status: { type: string } } } } } }
+        "400": { description: JSON ou corpo inválido, content: { application/json: { schema: { $ref: "#/components/schemas/Erro" } } } }
+        "401": { description: assinatura ausente ou inválida, content: { application/json: { schema: { $ref: "#/components/schemas/Erro" } } } }
+        "404": { $ref: "#/components/responses/NaoEncontrado" }
+        "409": { description: o prazo do Pix acabou e o pedido foi cancelado }
+        "502": { description: o serviço de pedidos (Módulo 05) não respondeu }
+        "503": { description: webhook desativado (sem PIX_WEBHOOK_SEGREDO) }
   /config:
     get:
       tags: [admin]

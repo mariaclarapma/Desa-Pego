@@ -8,6 +8,7 @@ import { rotasAnuncios, rotasFotos, type ConfigAnuncios } from "./anuncios.js";
 import { ArmazenamentoLocal } from "./fotos.js";
 import { CompraFacade } from "./compra-facade.js";
 import type { GestaoPedidos } from "./gestao.js";
+import { assinaturaValida, type PagamentoProvider } from "./pagamento.js";
 import type { Loja, Peca } from "./loja.js";
 import { fotosDaPeca, Recusa, statusAtual } from "./regras.js";
 
@@ -23,6 +24,10 @@ export interface ConfigCatalogo {
   jwtSegredo: Uint8Array;
   /** Rotas internas do Módulo 05 (sem elas, o checkout responde 503). */
   gestao?: GestaoPedidos | null;
+  /** Provedor do Pix do checkout (issue #011). Sem ele, vale o Pix de demonstração (PixSimuladoProvider). */
+  pagamento?: PagamentoProvider;
+  /** Segredo que assina os avisos do webhook do Pix. Sem ele, a rota /integracao/pix/webhook fica desligada (503). */
+  webhookSegredo?: string | undefined;
   /** Anúncios e fotos (Módulo 02). Sem isto, /anuncios e /fotos não existem. */
   anuncios?: ConfigAnuncios | null;
 }
@@ -101,6 +106,24 @@ export function criarAppCatalogo(loja: Loja, config: ConfigCatalogo, agora: () =
   app.use(helmet());
   app.use(cors(config.origens));
   app.use(limiteRequisicoes({ max: 300, agora })); // leitura geral
+  // Webhook do Pix (issue #011). A assinatura vale para o corpo EXATO, então esta rota lê o corpo bruto
+  // e tem de ficar antes do express.json. Quem autentica é a assinatura do provedor, e não a API key.
+  const esquemaEventoPix = z.object({ idEvento: z.string().trim().min(1).max(100), pedidoId: id });
+  app.post("/integracao/pix/webhook", express.raw({ type: "application/json", limit: "10kb" }), async (req, res) => {
+    if (!config.webhookSegredo) throw new Recusa(503, "webhook do Pix desativado: defina PIX_WEBHOOK_SEGREDO no ambiente.");
+    const corpo: Buffer = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+    if (!assinaturaValida(corpo, req.get("x-assinatura"), config.webhookSegredo)) throw new Recusa(401, "assinatura ausente ou inválida.");
+    let evento: unknown;
+    try {
+      evento = JSON.parse(corpo.toString("utf8"));
+    } catch {
+      throw new Recusa(400, "JSON inválido.");
+    }
+    const { idEvento, pedidoId } = esquemaEventoPix.parse(evento);
+    const pedido = await compras.confirmarEvento(pedidoId, idEvento);
+    // o provedor só precisa do resultado: nada de endereço nem e-mail da compradora na resposta
+    res.json({ id: pedido.id, status: pedido.status });
+  });
   app.use(express.json({ limit: "10kb" }));
 
   // escrita: limite menor por IP
@@ -120,7 +143,7 @@ export function criarAppCatalogo(loja: Loja, config: ConfigCatalogo, agora: () =
   });
   /** Frete fixo: o que a administração definiu no painel ou, se nada, o padrão do servidor. */
   const freteAtual = () => loja.configuracao().freteCentavos ?? config.freteCentavos;
-  const compras = new CompraFacade(loja, config.gestao ?? null, { frete: freteAtual, agora });
+  const compras = new CompraFacade(loja, config.gestao ?? null, { frete: freteAtual, agora }, config.pagamento);
   const login = exigirLogin(config.jwtSegredo);
   const quem = (res: Response) => res.locals.usuaria as Autenticada;
 

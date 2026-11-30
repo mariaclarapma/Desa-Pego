@@ -1,7 +1,8 @@
 import { categoriaPermitida } from "../../comum/categorias.js";
 import type { GestaoPedidos } from "./gestao.js";
 import type { Loja, Peca, Pedido } from "./loja.js";
-import { pixSimulado, Recusa, statusAtual } from "./regras.js";
+import { PIX_MINUTOS, PixSimuladoProvider, type Cobranca, type PagamentoProvider } from "./pagamento.js";
+import { Recusa, statusAtual } from "./regras.js";
 
 /** O que o checkout manda (já validado pela rota). Preço, frete e total são calculados aqui. */
 export interface DadosCompra {
@@ -32,6 +33,7 @@ export class CompraFacade {
     private readonly loja: Loja,
     private readonly gestao: GestaoPedidos | null,
     private readonly regras: { frete: () => number; agora: () => number },
+    private readonly pagamento: PagamentoProvider = new PixSimuladoProvider(),
   ) {}
 
   /** Checkout: cria os pedidos no Módulo 05 e, só se todos entrarem, o pedido com o Pix. */
@@ -45,8 +47,12 @@ export class CompraFacade {
       for (const p of pecas) porVendedora.set(p.vendedoraId!, [...(porVendedora.get(p.vendedoraId!) ?? []), p]);
 
       const frete = this.regras.frete();
+      const subtotal = pecas.reduce((soma, p) => soma + p.precoCentavos, 0);
+      const freteTotal = frete * porVendedora.size;
+      const novoId = this.loja.novoId();
       const endereco = Object.fromEntries(Object.entries(dados.endereco).filter(([, v]) => v !== undefined)) as Record<string, string>;
       const criados: NonNullable<Pedido["pedidosGestao"]> = [];
+      let cobranca: Cobranca;
       try {
         for (const [vendedoraId, grupo] of porVendedora) {
           const { id } = await gestao.criar({
@@ -63,16 +69,18 @@ export class CompraFacade {
           });
           criados.push({ vendedoraId, pedidoId: id });
         }
+        // o Pix é um só, com o total; se o provedor falhar, nada fica pela metade (o catch cancela os pedidos acima)
+        cobranca = await this.pagamento.criarCobranca({ totalCentavos: subtotal + freteTotal, pedidoId: novoId });
       } catch (erro) {
         // não deixa pedido pela metade no Módulo 05: cancela os que já tinham entrado
         await Promise.allSettled(criados.map((c) => gestao.expirar(c.pedidoId)));
-        console.error("[catalogo] checkout: o serviço de pedidos recusou ou não respondeu:", erro);
+        console.error("[catalogo] checkout: o serviço de pedidos ou o provedor de pagamento recusou ou não respondeu:", erro);
         throw new Recusa(502, INDISPONIVEL);
       }
-
-      const subtotal = pecas.reduce((soma, p) => soma + p.precoCentavos, 0);
-      const freteTotal = frete * porVendedora.size;
-      const novoId = this.loja.novoId();
+      // o Pix vale 5 minutos, contados do pedido (e não o que sobrou da reserva na sacola); as peças
+      // ficam reservadas pelo menos até o Pix vencer, sem encurtar uma reserva que ainda dure mais
+      const pixExpiraEm = new Date(agora + PIX_MINUTOS * 60_000).toISOString();
+      for (const p of pecas) if (!p.reservadaAte || p.reservadaAte < pixExpiraEm) p.reservadaAte = pixExpiraEm;
       const novo: Pedido = {
         id: novoId,
         compradoraId,
@@ -83,8 +91,8 @@ export class CompraFacade {
         freteCentavos: freteTotal,
         totalCentavos: subtotal + freteTotal,
         status: "aguardando_pagamento",
-        pixCopiaECola: pixSimulado(subtotal + freteTotal, novoId),
-        pixExpiraEm: pecas.map((p) => p.reservadaAte!).sort()[0],
+        pixCopiaECola: cobranca.pixCopiaECola,
+        pixExpiraEm,
         criadoEm: new Date(agora).toISOString(),
         pedidosGestao: criados,
       };
@@ -122,6 +130,26 @@ export class CompraFacade {
     });
     if (pedido.status === "cancelado") throw new Recusa(409, "o prazo deste Pix acabou e o pedido foi cancelado.");
     return pedido;
+  }
+
+  /**
+   * Aviso do webhook assinado do Pix (issue #011): confirma o pagamento e guarda o id do evento no pedido.
+   * Idempotente pelo id do evento: o mesmo evento repetido devolve o pedido como está e não repete nada.
+   * Um evento novo para um pedido que já não espera o Pix também não repete nada: quem decide é o status,
+   * dentro da fila, em confirmarPagamento (que continua como estava).
+   */
+  async confirmarEvento(pedidoId: string, idEvento: string): Promise<Pedido> {
+    const jaProcessado = this.loja.pedido(pedidoId)?.eventosPagamento?.includes(idEvento);
+    if (!jaProcessado) {
+      await this.confirmarPagamento(pedidoId);
+      await this.loja.alterarEmFila(() => {
+        const p = this.loja.pedido(pedidoId);
+        if (p && !p.eventosPagamento?.includes(idEvento)) p.eventosPagamento = [...(p.eventosPagamento ?? []), idEvento];
+      });
+    }
+    const pedido = this.loja.pedido(pedidoId);
+    if (!pedido) throw new Recusa(404, "pedido não encontrado.");
+    return { ...pedido };
   }
 
   /**

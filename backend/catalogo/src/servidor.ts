@@ -43,6 +43,7 @@ const app = criarAppCatalogo(loja, {
   reservaMinutos: 15,
   freteCentavos: 1990,
   jwtSegredo,
+  webhookSegredo: process.env.PIX_WEBHOOK_SEGREDO || undefined,
   anuncios,
 });
 
