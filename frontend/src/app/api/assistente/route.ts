@@ -1,8 +1,17 @@
 import { NextResponse } from "next/server";
-import { ASSISTENTE, linkWhatsapp } from "@/lib/assistente/config";
+import { ASSISTENTE } from "@/lib/assistente/config";
 import { validarConversa } from "@/lib/assistente/conversa";
 import { escolherPecas, lerPedido, listarParaPrompt, type PecaVitrine } from "@/lib/assistente/pecas";
-import { buscarPecasAtivas, chamarGemini, criarLimite, ipDaRequisicao, lerArquivosPrompt, lerModelos, montarPrompt } from "@/lib/assistente/servidor";
+import {
+  buscarPecasAtivas,
+  chamarGemini,
+  criarLimite,
+  ipDaRequisicao,
+  lerArquivosPrompt,
+  lerModelos,
+  montarPrompt,
+  separarEncaminhamento,
+} from "@/lib/assistente/servidor";
 
 /**
  * POST /api/assistente: uma resposta da assistente virtual.
@@ -10,9 +19,10 @@ import { buscarPecasAtivas, chamarGemini, criarLimite, ipDaRequisicao, lerArquiv
  * Esta rota é do próprio Next.js. Ela tem prioridade sobre o rewrite de /api/* do next.config.ts,
  * porque os rewrites que vêm numa lista simples só valem depois das rotas do app.
  *
- * Corpo: { mensagens: [{ papel: "usuario" | "assistente", texto }] }  →  { resposta, semModelo? }
- * Sem GEMINI_API_KEY, ou se o modelo falhar, responde 200 com uma mensagem que leva ao WhatsApp:
- * o chat nunca quebra o site.
+ * Corpo: { mensagens: [{ papel: "usuario" | "assistente", texto }] }  →  { resposta, encaminhar, semModelo? }
+ * `encaminhar: true` faz o chat mostrar o botão "falar com uma pessoa no WhatsApp". Ele vem quando o
+ * modelo escreve o marcador [[FALAR_COM_PESSOA]] (não sabe responder ou o caso precisa da equipe), e
+ * também sem GEMINI_API_KEY ou se o modelo falhar: o chat nunca quebra o site.
  */
 
 export const runtime = "nodejs";
@@ -25,7 +35,8 @@ let avisouSemChave = false;
 
 const respostaSemModelo = () =>
   NextResponse.json({
-    resposta: `Não consigo responder agora. Fala com a nossa equipe pelo WhatsApp: [${ASSISTENTE.whatsapp.exibicao}](${linkWhatsapp()}). Atendimento de segunda a sexta, das 9h às 18h.`,
+    resposta: "Não consigo responder agora. A nossa equipe pode te ajudar (de segunda a sexta, das 9h às 18h).",
+    encaminhar: true,
     semModelo: true,
   });
 
@@ -56,9 +67,10 @@ export async function POST(requisicao: Request) {
   try {
     const { prompt, base } = await lerArquivosPrompt();
     const pecas = await pecasParaConversa(conversa.mensagens.filter((m) => m.papel === "usuario").map((m) => m.texto));
-    const sistema = montarPrompt(prompt, base, pecas, ASSISTENTE);
-    const resposta = await chamarGemini({ chave, modelos: lerModelos(process.env.GEMINI_MODELO), sistema, mensagens: conversa.mensagens });
-    return NextResponse.json({ resposta });
+    const sistema = montarPrompt(prompt, base, pecas);
+    const bruta = await chamarGemini({ chave, modelos: lerModelos(process.env.GEMINI_MODELO), sistema, mensagens: conversa.mensagens });
+    const { texto, encaminhar } = separarEncaminhamento(bruta);
+    return NextResponse.json({ resposta: texto, encaminhar });
   } catch (erro) {
     // só o motivo vai para o log: nem a conversa nem a chave
     console.error("[assistente] sem resposta do modelo:", erro instanceof Error ? erro.message : erro);

@@ -1,4 +1,4 @@
-# Base de conhecimento da Pega (desaPego)
+# Base de conhecimento da Lucy (desaPego)
 
 <!--
 Cada seção "##" é um bloco independente: pode ir inteira no prompt ou virar um trecho (chunk) do RAG.
@@ -191,6 +191,6 @@ O site tem barra de acessibilidade com ajuste do tamanho da fonte, tema claro, e
 - Desconfie de quem pedir pagamento fora do site ou por outro Pix que não seja o do checkout. Na dúvida, fale com o suporte.
 
 ## Suporte
-WhatsApp: {{whatsapp_suporte}} — {{link_whatsapp}}
+Pelo WhatsApp da equipe do desaPego. Quando a assistente não consegue resolver, ela mostra no chat o botão "falar com uma pessoa no WhatsApp".
 Atendimento de segunda a sexta, das 9h às 18h.
 Ao chamar, envie seu nome, o e-mail da conta, o número do pedido (se houver) e uma descrição do problema. Se for sobre pagamento, mande também o comprovante.

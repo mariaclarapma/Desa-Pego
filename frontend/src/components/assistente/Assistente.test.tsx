@@ -42,15 +42,14 @@ describe("Assistente", () => {
     expect(screen.queryByText(ASSISTENTE.textos.balao)).not.toBeInTheDocument();
   });
 
-  it("abre o chat: aria-expanded, foco no campo, WhatsApp, boas-vindas e 3 sugestões; o balão some", async () => {
+  it("abre o chat da Lucy: aria-expanded, foco no campo, avatar, boas-vindas e 3 sugestões; o balão some", async () => {
     await abrir();
     expect(screen.getByRole("button", { name: ASSISTENTE.textos.fechar, expanded: true })).toBeInTheDocument();
-    const painel = screen.getByRole("dialog", { name: ASSISTENTE.nome });
+    const painel = screen.getByRole("dialog", { name: "Lucy" });
     expect(campo()).toHaveFocus();
-    expect(within(painel).getByRole("link", { name: /falar com uma pessoa/ })).toHaveAttribute(
-      "href",
-      `https://wa.me/5561999990000?text=${encodeURIComponent(ASSISTENTE.whatsapp.mensagem)}`,
-    );
+    expect(painel.querySelector(`img[src="${ASSISTENTE.avatar}"]`)).toHaveAttribute("alt", ""); // decorativa: o nome está ao lado
+    // o WhatsApp não fica fixo no topo: só aparece quando a Lucy não sabe responder
+    expect(within(painel).queryByRole("link", { name: /WhatsApp/ })).not.toBeInTheDocument();
     expect(within(painel).getByText(ASSISTENTE.textos.boasVindas)).toBeInTheDocument();
     expect(within(painel).getAllByRole("listitem")).toHaveLength(3);
     expect(screen.queryByText(ASSISTENTE.textos.balao)).not.toBeInTheDocument();
@@ -74,6 +73,26 @@ describe("Assistente", () => {
     expect(screen.queryByText(/digitando/)).not.toBeInTheDocument();
     // as sugestões somem depois da primeira mensagem
     expect(screen.queryByText(ASSISTENTE.sugestoes[0])).not.toBeInTheDocument();
+    // respondeu: nada de botão do WhatsApp
+    expect(screen.queryByRole("link", { name: /WhatsApp/ })).not.toBeInTheDocument();
+  });
+
+  it("quando a Lucy não sabe responder, mostra o botão do WhatsApp só naquela resposta", async () => {
+    responder({ resposta: "Essa eu não sei responder.", encaminhar: true });
+    responder({ resposta: "A reserva dura 15 minutos.", encaminhar: false });
+    const usuario = await abrir();
+
+    await usuario.type(campo(), "entregam no exterior?{Enter}");
+    const botaoWhats = await screen.findByRole("link", { name: /falar com uma pessoa no WhatsApp/ });
+    expect(botaoWhats).toHaveAttribute("href", `https://wa.me/5561999990000?text=${encodeURIComponent(ASSISTENTE.whatsapp.mensagem)}`);
+    expect(botaoWhats).toHaveAttribute("target", "_blank");
+
+    await usuario.type(campo(), "e a reserva?{Enter}");
+    expect(await screen.findByText("A reserva dura 15 minutos.")).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /WhatsApp/ })).toHaveLength(1);
+    // o "encaminhar" é só da tela: não volta para o servidor
+    const enviado = JSON.parse(fetchMock.mock.calls[1][1].body);
+    expect(enviado.mensagens[1]).toEqual({ papel: "assistente", texto: "Essa eu não sei responder." });
   });
 
   it("Shift+Enter quebra a linha sem enviar; clicar numa sugestão envia", async () => {
@@ -109,7 +128,8 @@ describe("Assistente", () => {
     await usuario.type(campo(), "oi{Enter}");
     expect(await screen.findByText(/<script>alert\(1\)<\/script>/)).toBeInTheDocument();
     const painel = screen.getByRole("dialog");
-    expect(painel.querySelector("script, img")).toBeNull();
+    // na conversa não entra nenhum elemento vindo da resposta (o avatar da Lucy fica no cabeçalho)
+    expect(within(painel).getByRole("log").querySelector("script, img")).toBeNull();
     expect(within(painel).queryByRole("link", { name: "x" })).not.toBeInTheDocument();
   });
 

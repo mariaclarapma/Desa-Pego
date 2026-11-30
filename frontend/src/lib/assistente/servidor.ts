@@ -1,7 +1,5 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import type { ConfigAssistente } from "./config";
-import { linkWhatsapp } from "./config";
 import type { Mensagem } from "./conversa";
 import type { PecaVitrine } from "./pecas";
 
@@ -81,23 +79,33 @@ export async function lerArquivosPrompt(arquivos: ArquivosPrompt = ARQUIVOS_PROM
 }
 
 /**
- * Monta o prompt de sistema: a base entra em {{contexto}}, as peças em {{pecas}} e o WhatsApp nas
- * variáveis dele. O nome da pessoa não é enviado ao modelo (privacidade), e o histórico vai como
- * conversa, não no prompt.
+ * Monta o prompt de sistema: a base entra em {{contexto}} e as peças em {{pecas}}. O nome da pessoa
+ * não é enviado ao modelo (privacidade), e o histórico vai como conversa, não no prompt.
+ * O WhatsApp do suporte também não entra: o modelo pede o encaminhamento com MARCADOR_PESSOA e o chat
+ * mostra o botão. Assim ele não tem como escrever um número errado.
  */
-export function montarPrompt(modelo: string, base: string, pecas: string, config: Pick<ConfigAssistente, "whatsapp">): string {
+export function montarPrompt(modelo: string, base: string, pecas: string): string {
   const valores: Record<string, string> = {
     contexto: base,
     pecas,
     historico: "(a conversa vem logo depois destas instruções)",
     nome_usuario: "",
-    whatsapp_suporte: config.whatsapp.exibicao,
-    link_whatsapp: linkWhatsapp(config),
   };
-  const preencher = (texto: string) => texto.replace(/\{\{\s*(\w+)\s*\}\}/g, (marcador, nome: string) => valores[nome] ?? marcador);
-  // a base também cita o WhatsApp; ela é preenchida antes de entrar no prompt
-  valores.contexto = preencher(base);
-  return preencher(modelo);
+  return modelo.replace(/\{\{\s*(\w+)\s*\}\}/g, (marcador, nome: string) => valores[nome] ?? marcador);
+}
+
+/** Marcador que o modelo escreve quando não sabe responder ou o caso precisa da equipe (prompt-sistema.md). */
+export const MARCADOR_PESSOA = "[[FALAR_COM_PESSOA]]";
+
+/**
+ * Tira o marcador do texto e diz se a pessoa deve ver o botão do WhatsApp. Aceita pequenas variações
+ * ([[ falar_com_pessoa ]]). Se sobrar só o marcador, vale um texto padrão.
+ */
+export function separarEncaminhamento(texto: string): { texto: string; encaminhar: boolean } {
+  const marcador = /\[\[\s*falar_com_pessoa\s*\]\]/gi;
+  const encaminhar = marcador.test(texto);
+  const limpo = texto.replace(marcador, "").replace(/\n{3,}/g, "\n\n").trim();
+  return { texto: limpo || "Essa eu não sei responder com certeza. A nossa equipe pode te ajudar.", encaminhar };
 }
 
 // ---------------------------------------------------------------- catálogo
@@ -200,7 +208,8 @@ async function chamarModelo(chave: string, modelo: string, sistema: string, mens
       contents: mensagens.map((m) => ({ role: m.papel === "usuario" ? "user" : "model", parts: [{ text: m.texto }] })),
       // sem thinkingConfig: os modelos novos recusam o thinkingBudget (erro 400). O limite é folgado porque,
       // nos modelos que "pensam", o raciocínio também conta nos tokens de saída.
-      generationConfig: { temperature: 0.4, maxOutputTokens: 2048 },
+      // temperatura baixa: respostas de atendimento presas ao contexto, com menos "criatividade" (alucinação)
+      generationConfig: { temperature: 0.2, maxOutputTokens: 2048 },
     }),
     signal: AbortSignal.timeout(20_000),
   });

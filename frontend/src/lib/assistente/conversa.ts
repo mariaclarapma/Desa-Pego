@@ -2,6 +2,8 @@
 export interface Mensagem {
   papel: "usuario" | "assistente";
   texto: string;
+  /** Só na tela: a assistente pediu para mostrar o botão do WhatsApp nesta resposta. Não vai para o servidor. */
+  encaminhar?: boolean;
 }
 
 /** Respostas do modelo que voltam na conversa também têm limite, para ninguém mandar um texto enorme. */

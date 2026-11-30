@@ -59,7 +59,8 @@ describe("POST /api/assistente", () => {
   it("monta o prompt com a base e as peças (sem as vendidas) e devolve a resposta do Gemini", async () => {
     const res = await pedir(conversa("tem jaqueta jeans tamanho M?"));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ resposta: "Achei a [Jaqueta jeans azul](/peca/jaqueta-m)!" });
+    // resposta respondida: sem botão do WhatsApp
+    expect(await res.json()).toEqual({ resposta: "Achei a [Jaqueta jeans azul](/peca/jaqueta-m)!", encaminhar: false });
 
     const { url, init } = chamadaGemini();
     expect(url).toBe("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent");
@@ -72,7 +73,10 @@ describe("POST /api/assistente", () => {
     expect(sistema).toContain("/peca/jaqueta-m");
     expect(sistema).not.toContain("jaqueta-vendida");
     expect(sistema).toContain("O site está em demonstração"); // a base de conhecimento entrou
-    expect(sistema).toContain("(61) 99999-0000"); // o WhatsApp da configuração entrou
+    // o modelo não recebe o número do suporte (não tem como inventar um): ele pede o botão pelo marcador
+    expect(sistema).not.toMatch(/99999|wa\.me/);
+    expect(sistema).toContain("[[FALAR_COM_PESSOA]]");
+    expect(sistema).toContain("Você é a Lucy");
     expect(sistema).not.toMatch(/\{\{\s*\w+\s*\}\}/); // nenhum marcador ficou para trás
     expect(contents).toEqual([{ role: "user", parts: [{ text: "tem jaqueta jeans tamanho M?" }] }]);
   });
@@ -88,7 +92,7 @@ describe("POST /api/assistente", () => {
     const respostas = [new Response("cheio", { status: 503 }), new Response("sumiu", { status: 404 })];
     respostaGemini = () => respostas.shift() ?? Response.json({ candidates: [{ content: { parts: [{ text: "oi do c" }] } }] });
     const res = await pedir(conversa("oi"));
-    expect(await res.json()).toEqual({ resposta: "oi do c" });
+    expect(await res.json()).toEqual({ resposta: "oi do c", encaminhar: false });
     const modelos = chamadas.filter((c) => c.url.includes("generativelanguage")).map((c) => c.url.match(/models\/([^:]+):/)![1]);
     expect(modelos).toEqual(["modelo-a", "modelo-b", "modelo-c"]);
   });
@@ -101,21 +105,28 @@ describe("POST /api/assistente", () => {
     expect(chamadas.filter((c) => c.url.includes("generativelanguage"))).toHaveLength(1);
   });
 
-  it("sem GEMINI_API_KEY responde 200 com o WhatsApp, sem chamar ninguém", async () => {
+  it("o marcador [[FALAR_COM_PESSOA]] vira encaminhar: true e sai do texto", async () => {
+    respostaGemini = () =>
+      Response.json({ candidates: [{ content: { parts: [{ text: "Essa eu não sei responder. A equipe pode te ajudar.\n\n[[FALAR_COM_PESSOA]]" }] } }] });
+    const res = await pedir(conversa("vocês entregam no exterior?"));
+    expect(await res.json()).toEqual({ resposta: "Essa eu não sei responder. A equipe pode te ajudar.", encaminhar: true });
+  });
+
+  it("sem GEMINI_API_KEY responde 200 pedindo o botão do WhatsApp, sem chamar ninguém", async () => {
     delete process.env.GEMINI_API_KEY;
     const res = await pedir(conversa("oi"));
     expect(res.status).toBe(200);
     const corpo = await res.json();
-    expect(corpo.semModelo).toBe(true);
-    expect(corpo.resposta).toContain("https://wa.me/5561999990000");
+    expect(corpo).toMatchObject({ semModelo: true, encaminhar: true });
+    expect(corpo.resposta).not.toMatch(/wa\.me|99999/); // o número fica só no botão
     expect(chamadas).toEqual([]);
   });
 
-  it("se o Gemini falhar, responde 200 com o WhatsApp (o site não quebra)", async () => {
+  it("se o Gemini falhar, responde 200 pedindo o botão do WhatsApp (o site não quebra)", async () => {
     respostaGemini = () => new Response("erro", { status: 500 });
     const res = await pedir(conversa("oi"));
     expect(res.status).toBe(200);
-    expect((await res.json()).semModelo).toBe(true);
+    expect(await res.json()).toMatchObject({ semModelo: true, encaminhar: true });
   });
 
   it("se o catálogo estiver fora, a conversa segue sem peças", async () => {
