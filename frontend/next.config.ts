@@ -91,8 +91,9 @@ const nextConfig: NextConfig = {
       return config;
     },
   }),
-  // o indicador do modo dev fica à direita para não cobrir a barra de acessibilidade
-  devIndicators: { position: "bottom-right" },
+  // o indicador do modo dev fica no alto à direita: embaixo à esquerda está a barra de acessibilidade,
+  // e embaixo à direita, o botão da assistente virtual
+  devIndicators: { position: "top-right" },
   async headers() {
     return [{ source: "/:caminho*", headers: cabecalhosSeguranca }];
   },

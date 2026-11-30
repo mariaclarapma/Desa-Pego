@@ -27,11 +27,11 @@ const BEA = { nome: "Bea Lima", email: "bea@exemplo.com", cpf: "111.444.777-35",
 
 const lerBanco = usarBancoDeTeste();
 let relogio: number;
-let app: ReturnType<typeof criarApp>;
+let app: Awaited<ReturnType<typeof criarApp>>;
 
-beforeEach(() => {
+beforeEach(async () => {
   relogio = Date.now();
-  app = criarApp(lerBanco(), config, () => relogio);
+  app = await criarApp(lerBanco(), config, () => relogio);
 });
 
 const cookieRefresh = (res: request.Response) =>
