@@ -7,7 +7,8 @@
     "noEmit": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
-    "types": ["node"]
+    "types": ["node"],
+    "experimentalDecorators": true
   },
   "include": ["contas/src", "catalogo/src", "pedidos/src", "comum"]
 }

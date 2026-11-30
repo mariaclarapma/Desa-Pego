@@ -27,10 +27,10 @@ const MASTER = { ADMIN_MASTER_EMAIL: "lucy@desapego.test", ADMIN_MASTER_PASSWORD
 const ANA = { nome: "Ana Souza", email: "ana@exemplo.com", cpf: "529.982.247-25", senha: "garimpo123" };
 
 const lerBanco = usarBancoDeTeste();
-let app: ReturnType<typeof criarApp>;
+let app: Awaited<ReturnType<typeof criarApp>>;
 
-beforeEach(() => {
-  app = criarApp(lerBanco(), config);
+beforeEach(async () => {
+  app = await criarApp(lerBanco(), config);
 });
 
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });

@@ -7,14 +7,15 @@
 // relativos ao arquivo (".env" da raiz, db.json, db.seed.json, fotos/) continuarem iguais.
 import { build } from "esbuild";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 const pacote = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
 const externos = Object.keys({ ...pacote.dependencies, ...pacote.devDependencies }).filter((nome) => nome !== "@desapego/core");
 
 for (const servico of ["contas", "catalogo", "pedidos"]) {
   await build({
-    entryPoints: [new URL(`./${servico}/src/servidor.ts`, import.meta.url).pathname],
-    outfile: new URL(`./${servico}/dist/servidor.js`, import.meta.url).pathname,
+    entryPoints: [fileURLToPath(new URL(`./${servico}/src/servidor.ts`, import.meta.url))],
+    outfile: fileURLToPath(new URL(`./${servico}/dist/servidor.js`, import.meta.url)),
     bundle: true,
     platform: "node",
     format: "esm",
