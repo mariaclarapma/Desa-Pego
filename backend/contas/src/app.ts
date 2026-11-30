@@ -9,6 +9,7 @@ import type { Banco } from "./banco.js";
 import type { Config } from "./config.js";
 import { FiltroErros } from "./nest/comum.js";
 import { ContasModule } from "./nest/contas.module.js";
+import { configurarSwagger } from "./nest/swagger.js";
 
 /**
  * Serviço de contas (Módulo 01) em NestJS. As rotas ficam nos controllers de `nest/`
@@ -30,6 +31,8 @@ export async function criarAppNest(banco: Banco, config: Config, agora: () => nu
   app.use(express.json({ limit: "10kb" }));
   app.use(cookieParser());
   app.useGlobalFilters(new FiltroErros());
+  // documentação Swagger em /auth/docs (no site: /api/auth/docs)
+  configurarSwagger(app);
   await app.init();
   return app;
 }
