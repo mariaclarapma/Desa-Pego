@@ -2,10 +2,11 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { CHAVE_PREFERENCIAS, ESCALAS, PADRAO, type EscolhaTema, type Preferencias } from "./preferencias";
+import { CHAVE_PREFERENCIAS, ESCALAS, PADRAO, type EscolhaMovimento, type EscolhaTema, type Preferencias } from "./preferencias";
 
 interface EstadoPreferencias extends Preferencias {
   definirTema: (tema: EscolhaTema) => void;
+  definirMovimento: (movimento: EscolhaMovimento) => void;
   alternarContraste: () => void;
   aumentarFonte: () => void;
   diminuirFonte: () => void;
@@ -23,6 +24,7 @@ export const usePreferencias = create<EstadoPreferencias>()(
     (set) => ({
       ...PADRAO,
       definirTema: (tema) => set({ tema }),
+      definirMovimento: (movimento) => set({ movimento }),
       alternarContraste: () => set((s) => ({ altoContraste: !s.altoContraste })),
       aumentarFonte: () => set((s) => ({ escalaFonte: passo(s.escalaFonte, 1) })),
       diminuirFonte: () => set((s) => ({ escalaFonte: passo(s.escalaFonte, -1) })),
@@ -30,7 +32,7 @@ export const usePreferencias = create<EstadoPreferencias>()(
     }),
     {
       name: CHAVE_PREFERENCIAS,
-      partialize: ({ tema, altoContraste, escalaFonte }) => ({ tema, altoContraste, escalaFonte }),
+      partialize: ({ tema, altoContraste, escalaFonte, movimento }) => ({ tema, altoContraste, escalaFonte, movimento }),
     },
   ),
 );

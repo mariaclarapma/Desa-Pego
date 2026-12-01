@@ -87,4 +87,21 @@ describe("BarraAcessibilidade", () => {
     await user.click(parar);
     expect(cancel).toHaveBeenCalled();
   });
+
+  it("liga as animações mesmo com o sistema pedindo menos movimento, e volta para o do sistema", async () => {
+    const user = userEvent.setup();
+    montar();
+    await user.click(screen.getByRole("button", { name: /Opções visuais/ }));
+    expect(document.documentElement.dataset.movimento).toBe("sistema");
+
+    await user.click(screen.getByRole("button", { name: "ligadas" }));
+    expect(screen.getByRole("button", { name: "ligadas" })).toHaveAttribute("aria-pressed", "true");
+    expect(document.documentElement.dataset.movimento).toBe("ligado");
+
+    await user.click(screen.getByRole("button", { name: "desligadas" }));
+    expect(document.documentElement.dataset.movimento).toBe("desligado");
+
+    await user.click(screen.getByRole("button", { name: "restaurar o padrão" }));
+    expect(document.documentElement.dataset.movimento).toBe("sistema");
+  });
 });
