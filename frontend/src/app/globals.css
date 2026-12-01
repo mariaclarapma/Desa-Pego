@@ -1,5 +1,27 @@
 @import "tailwindcss";
 
+/* motion-safe: e motion-reduce: também obedecem à escolha "animações" da barra de acessibilidade */
+@custom-variant motion-safe {
+  html:not([data-movimento="desligado"]) & {
+    @media (prefers-reduced-motion: no-preference) {
+      @slot;
+    }
+  }
+  html[data-movimento="ligado"] & {
+    @slot;
+  }
+}
+@custom-variant motion-reduce {
+  html:not([data-movimento="ligado"]) & {
+    @media (prefers-reduced-motion: reduce) {
+      @slot;
+    }
+  }
+  html[data-movimento="desligado"] & {
+    @slot;
+  }
+}
+
 /*
  * desaPego · tokens de marca, nas cores do CEUB
  * Paleta: névoa (fundo), roxo CEUB (texto e contornos), violeta (ação), rosa e magenta CEUB
@@ -233,13 +255,26 @@ html {
   }
 }
 
+/*
+ * Movimento: segue o "reduzir movimento" do sistema, a não ser que a pessoa escolha "animações:
+ * ligadas" ou "desligadas" na barra de acessibilidade (AplicarPreferencias grava data-movimento no
+ * <html>). Computadores de laboratório costumam vir com as animações do sistema desligadas.
+ */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  html:not([data-movimento="ligado"]) *,
+  html:not([data-movimento="ligado"]) *::before,
+  html:not([data-movimento="ligado"]) *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
+}
+html[data-movimento="desligado"] *,
+html[data-movimento="desligado"] *::before,
+html[data-movimento="desligado"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
 }

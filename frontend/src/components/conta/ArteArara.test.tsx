@@ -49,6 +49,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  delete document.documentElement.dataset.movimento;
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -79,6 +80,27 @@ describe("ArteArara", () => {
 
   it("não mexe nada com prefers-reduced-motion", () => {
     preferirMenosMovimento(true);
+    const { area, pecas } = montar();
+
+    passarCursor(area);
+    rodarQuadros(10);
+    expect(quadros).toHaveLength(0);
+    pecas.forEach((g) => expect(g.style.transform).toBe(""));
+  });
+
+  it("com \"animações: ligadas\", balança mesmo se o sistema pedir menos movimento", () => {
+    preferirMenosMovimento(true);
+    document.documentElement.dataset.movimento = "ligado";
+    const { area, pecas } = montar();
+
+    passarCursor(area);
+    rodarQuadros(10);
+    expect(pecas.some((g) => g.style.transform !== "")).toBe(true);
+  });
+
+  it("com \"animações: desligadas\", fica parada mesmo se o sistema permitir", () => {
+    preferirMenosMovimento(false);
+    document.documentElement.dataset.movimento = "desligado";
     const { area, pecas } = montar();
 
     passarCursor(area);

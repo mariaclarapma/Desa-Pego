@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { IconLua, IconSol } from "@/components/ui/icons";
-import { temaAplicado } from "@/lib/preferencias";
+import { PADRAO, temaAplicado } from "@/lib/preferencias";
 import { usePreferencias } from "@/lib/usePreferencias";
 
 const CONSULTA_ESCURO = "(prefers-color-scheme: dark)";
@@ -47,7 +47,7 @@ export function BotaoTema({ className = "" }: { className?: string }) {
   const sistemaEscuro = useSistemaEscuro();
   const montado = useMontado();
 
-  const escuro = temaAplicado({ tema, altoContraste: false, escalaFonte: 1 }, sistemaEscuro) === "escuro";
+  const escuro = temaAplicado({ ...PADRAO, tema }, sistemaEscuro) === "escuro";
   const rotulo = altoContraste
     ? "Tema bloqueado pelo alto contraste (desative-o na barra de acessibilidade)"
     : escuro

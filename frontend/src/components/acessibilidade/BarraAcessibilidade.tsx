@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { IconClose, IconLibras, IconOlhoRiscado, IconParar, IconVoz } from "@/components/ui/icons";
 import { falar, leitorDisponivel, pararDeFalar } from "@/lib/leitor";
-import type { EscolhaTema } from "@/lib/preferencias";
+import type { EscolhaMovimento, EscolhaTema } from "@/lib/preferencias";
 import { usePreferencias } from "@/lib/usePreferencias";
 import { abrirVLibras } from "@/lib/vlibras";
 
@@ -17,9 +17,15 @@ const TEMAS: { valor: EscolhaTema; rotulo: string }[] = [
   { valor: "sistema", rotulo: "do sistema" },
 ];
 
+const MOVIMENTOS: { valor: EscolhaMovimento; rotulo: string }[] = [
+  { valor: "ligado", rotulo: "ligadas" },
+  { valor: "desligado", rotulo: "desligadas" },
+  { valor: "sistema", rotulo: "do sistema" },
+];
+
 /**
  * Barra de acessibilidade fixa na lateral esquerda, no padrão dos sites públicos brasileiros:
- * Libras (VLibras), leitor de voz e opções visuais (tema, alto contraste e tamanho da fonte).
+ * Libras (VLibras), leitor de voz e opções visuais (tema, alto contraste, animações e tamanho da fonte).
  */
 export function BarraAcessibilidade() {
   const [lendo, setLendo] = useState(false);
@@ -97,7 +103,7 @@ export function BarraAcessibilidade() {
         </BotaoLateral>
         <BotaoLateral
           ref={botaoVisualRef}
-          rotulo="Opções visuais: tema, contraste e tamanho da fonte"
+          rotulo="Opções visuais: tema, contraste, animações e tamanho da fonte"
           onClick={() => setPainelAberto((v) => !v)}
           expandido={painelAberto}
           controla={idPainel}
@@ -212,6 +218,18 @@ function PainelVisual({ id, ref, fechar }: { id: string; ref: React.Ref<HTMLDivE
           />
         </button>
       </div>
+
+      <fieldset className="mt-5">
+        <legend className="mb-2 text-xs font-bold tracking-[0.18em] text-violeta uppercase">animações</legend>
+        <div className="flex gap-2">
+          {MOVIMENTOS.map((m) => (
+            <button key={m.valor} type="button" aria-pressed={p.movimento === m.valor} onClick={() => p.definirMovimento(m.valor)} className={opcao}>
+              {m.rotulo}
+            </button>
+          ))}
+        </div>
+        <p className="mt-2 text-xs">&ldquo;do sistema&rdquo; para as animações quando o computador pede menos movimento.</p>
+      </fieldset>
 
       <div className="mt-5">
         <p className="mb-2 text-xs font-bold tracking-[0.18em] text-violeta uppercase">tamanho da fonte</p>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { movimentoReduzidoAgora } from "@/lib/preferencias";
 
 /*
  * Ilustração da arara do login e do cadastro (puramente decorativa).
@@ -8,7 +9,7 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
  * As peças ficam penduradas na barra (y = BARRA) e balançam como pêndulos quando o cursor passa
  * pela arara: cada uma tem a sua "mola" (k), então o movimento não é igual entre elas, e o
  * amortecimento devolve tudo ao repouso aos poucos. Só usamos transform (rotate/translate), sem
- * mexer no layout, e nada se move com `prefers-reduced-motion: reduce`.
+ * mexer no layout, e nada se move quando o movimento está reduzido (ver movimentoReduzidoAgora).
  */
 
 const LARGURA = 600;
@@ -244,8 +245,8 @@ export function ArteArara({ className = "" }: { className?: string }) {
     const area = areaRef.current;
     const svg = svgRef.current;
     if (!area || !svg) return;
-    // sem matchMedia (ambientes antigos ou de teste), o movimento fica desligado
-    const reduzir = window.matchMedia?.("(prefers-reduced-motion: reduce)") ?? { matches: true };
+    // vale o "reduzir movimento" do sistema e a escolha da barra de acessibilidade
+    const reduzir = { get matches() { return movimentoReduzidoAgora(); } };
     const estado = PECAS.map(() => ({ angulo: 0, velocidade: 0 }));
     let quadro = 0;
     let ultimo = 0;
