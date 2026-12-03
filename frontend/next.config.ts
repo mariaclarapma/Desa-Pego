@@ -36,7 +36,9 @@ const supabase = enderecoSupabase();
  *   (usar nonce exigiria renderizar tudo dinamicamente). Em desenvolvimento, o recarregamento
  *   automático precisa de 'unsafe-eval' e de WebSocket.
  */
-const VLIBRAS = "https://vlibras.gov.br https://*.vlibras.gov.br";
+// vlibras.gov.br/app/vlibras-plugin.js redireciona para o repositório oficial do VLibras no jsDelivr:
+// libera só esse caminho, não o CDN inteiro.
+const VLIBRAS = "https://vlibras.gov.br https://*.vlibras.gov.br https://cdn.jsdelivr.net/gh/spbgovbr-vlibras/";
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' ${producao ? "" : "'unsafe-eval'"} ${VLIBRAS}`,
@@ -45,6 +47,7 @@ const csp = [
   `font-src 'self' data: ${VLIBRAS}`,
   `connect-src 'self' https://viacep.com.br ${supabase?.origin ?? ""} ${VLIBRAS} ${producao ? "" : "ws: wss:"}`,
   `media-src 'self' blob: ${VLIBRAS}`,
+  `frame-src ${VLIBRAS}`,
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
