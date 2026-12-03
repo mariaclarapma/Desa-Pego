@@ -7,27 +7,31 @@
 ![Status](https://img.shields.io/badge/status-em%20desenvolvimento-F2A900)
 [![CI](https://github.com/mariaclarapma/Desa-Pego/actions/workflows/ci.yml/badge.svg)](https://github.com/mariaclarapma/Desa-Pego/actions/workflows/ci.yml)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
-![NestJS](https://img.shields.io/badge/NestJS-backend-E0234E?logo=nestjs&logoColor=white)
-![Next.js](https://img.shields.io/badge/Next.js-frontend-000000?logo=nextdotjs&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
-![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs&logoColor=white)
+![NestJS](https://img.shields.io/badge/NestJS-contas-E0234E?logo=nestjs&logoColor=white)
+![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-4169E1?logo=postgresql&logoColor=white)
 ![Pix](https://img.shields.io/badge/pagamento-Pix-32BCAD)
 
-[Requisitos](REQUISITOS.md) · [Arquitetura](docs/ARQUITETURA.md) · [Diagramas UML](docs/uml/README.md) · [Entregáveis da APS](docs/aps/README.md) · [Issues](https://github.com/mariaclarapma/Desa-Pego/issues) · [Quadro do projeto](https://github.com/users/mariaclarapma/projects/2) · [Como contribuir](CONTRIBUTING.md)
+[Site no ar](https://desapego.onrender.com) · [Requisitos](REQUISITOS.md) · [Arquitetura](docs/ARQUITETURA.md) · [Diagramas UML](docs/uml/README.md) · [Entregáveis da APS](docs/aps/README.md) · [Issues](https://github.com/mariaclarapma/Desa-Pego/issues) · [Quadro do projeto](https://github.com/users/mariaclarapma/projects/2) · [Como contribuir](CONTRIBUTING.md)
 
 </div>
 
 ---
 
-> **Projeto em andamento.** O planejamento, a arquitetura e a esteira de CI já estão prontos; os módulos estão sendo desenvolvidos agora. Acompanhe o progresso pelas [issues](https://github.com/mariaclarapma/Desa-Pego/issues) e pelo [quadro do projeto](https://github.com/users/mariaclarapma/projects/2).
+> **Projeto em andamento.** Acompanhe o progresso pelas [issues](https://github.com/mariaclarapma/Desa-Pego/issues) e pelo [quadro do projeto](https://github.com/users/mariaclarapma/projects/2).
+
+## Sumário
+
+[Sobre](#sobre-o-projeto) · [Status](#status-do-projeto) · [Funcionalidades](#funcionalidades-do-mvp) · [Tecnologias](#tecnologias) · [Arquitetura](#arquitetura) · [Como rodar](#como-rodar-localmente) · [Variáveis de ambiente](#variáveis-de-ambiente) · [Testes](#testes) · [Módulos](#detalhes-por-módulo) · [Segurança](#segurança) · [Hospedagem](#hospedagem-render--supabase-plano-grátis) · [Autoras](#autoras)
 
 ## Sobre o projeto
 
-O Desa Pego conecta quem quer desapegar de roupas e calçados com quem procura moda acessível e circular. A plataforma cuida da parte chata de uma venda entre pessoas: reserva da peça, cobrança via Pix, divisão do valor e repasse ao vendedor.
+O Desa Pego conecta quem quer desapegar de roupas e calçados com quem procura moda acessível e circular. A plataforma cuida da parte chata de uma venda entre pessoas: reserva da peça, cobrança via Pix, divisão do valor e repasse à vendedora.
 
-- **Para quem vende:** cadastra a peça com fotos, usa o simulador para ver o valor líquido que vai receber e acompanha o saldo na carteira.
-- **Para quem compra:** busca e filtra a vitrine, reserva a peça no checkout e paga com Pix.
-- **Para quem administra:** define comissão, taxas e frete, registra os repasses e modera anúncios.
+- **Para quem vende:** cadastra a chave Pix, anuncia a peça com fotos, usa o simulador para ver o valor líquido que vai receber e acompanha o saldo na carteira.
+- **Para quem compra:** busca e filtra a vitrine, reserva a peça na sacola e paga com Pix no checkout.
+- **Para quem administra:** define comissão, taxa do Pix, frete e tabela de preço sugerido, registra os repasses, bloqueia contas e oculta anúncios.
 
 Uma mesma conta pode comprar e vender. Ela passa a vender ao cadastrar uma chave Pix.
 
@@ -40,45 +44,47 @@ Está sendo desenvolvido como projeto acadêmico do curso de Ciência da Computa
 | Levantamento dos 15 requisitos do MVP com critérios de aceitação | Concluído |
 | Documento de arquitetura com 8 decisões registradas (ADRs) | Concluído |
 | Organização do repositório: issues, labels, quadro, templates e revisão em rodízio | Concluído |
-| CI com lint, testes (PostgreSQL e Redis) e detecção de segredos | Concluído |
-| Desenvolvimento dos 5 módulos (backend e frontend) | Em andamento |
-| Testes de integração entre os módulos e homologação | A fazer |
+| CI com lint, typecheck, testes, build, teste de fumaça, E2E e detecção de segredos | Concluído |
 | Segurança (CORS, API key, CSP, limite por IP), testes E2E com Cypress e auditoria de acessibilidade | Concluído |
 | Deploy (Render + Supabase): [desapego.onrender.com](https://desapego.onrender.com) | Concluído |
+| Desenvolvimento dos 5 módulos (backend e frontend) | Em andamento |
+| Testes de integração entre os módulos e homologação | A fazer |
 
 ## Como funciona uma venda
 
 ```mermaid
 flowchart LR
-    A[Vendedor anuncia a peça] --> B[Simulador mostra o valor líquido]
+    A[Vendedora cadastra a chave Pix] --> B[Anuncia a peça e vê o valor líquido no simulador]
     B --> C[Peça aparece na vitrine]
-    C --> D[Comprador inicia o checkout]
-    D --> E[Peça fica reservada por 15 min]
-    E --> F[Pagamento via Pix]
+    C --> D[Compradora coloca na sacola]
+    D --> E[Peça fica reservada, 15 min por padrão]
+    E --> F[Checkout gera a cobrança Pix]
     F --> G[Webhook confirma o pagamento]
-    G --> H[Vendedor envia a peça]
-    H --> I[Comprador confirma o recebimento]
+    G --> H[Vendedora envia a peça]
+    H --> I[Compradora confirma o recebimento]
     I --> J[Saldo liberado na carteira]
 ```
 
 ## Funcionalidades do MVP
 
-O MVP tem **15 requisitos** divididos em **5 módulos independentes**, um para cada integrante. Os módulos só conversam entre si pelas interfaces de `app/core`.
+O MVP tem **15 requisitos** divididos em **5 módulos**, um para cada integrante. O cálculo de dinheiro compartilhado entre frontend e backend fica no pacote `core/` (`@desapego/core`).
 
 | Módulo | Requisitos | Responsável |
 | --- | --- | --- |
-| **01** · Contas e Perfil do Vendedor | [#1](../../issues/1) Cadastro e Login · [#2](../../issues/2) Perfil com Chave Pix · [#3](../../issues/3) Testes | Clarice Nunes |
+| **01** · Contas e Perfil da Vendedora | [#1](../../issues/1) Cadastro e Login · [#2](../../issues/2) Perfil com Chave Pix · [#3](../../issues/3) Testes | Clarice Nunes |
 | **02** · Anúncios e Simulador de Ganho | [#4](../../issues/4) Criar e Gerenciar Anúncio · [#5](../../issues/5) Simulador e Preço Sugerido · [#6](../../issues/6) Testes | Lívia Morais |
 | **03** · Catálogo e Detalhes da Peça | [#7](../../issues/7) Vitrine com Busca e Filtros · [#8](../../issues/8) Detalhes da Peça · [#9](../../issues/9) Testes | Helena Furtado |
 | **04** · Carrinho, Checkout e Pix | [#10](../../issues/10) Carrinho com Reserva · [#11](../../issues/11) Checkout com Pix · [#12](../../issues/12) Testes | Marina Almeida |
 | **05** · Pedidos, Carteira e Administração | [#13](../../issues/13) Status do Pedido · [#14](../../issues/14) Carteira e Painel do Admin · [#15](../../issues/15) Testes | Maria Clara Pedrosa |
 
+Além dos requisitos, o site tem uma **assistente virtual (Lucy)**: um chat com IA (Gemini) que tira dúvidas e indica peças da vitrine ([docs/ASSISTENTE.md](docs/ASSISTENTE.md)).
+
 Alguns pontos que tornam o projeto interessante do ponto de vista técnico:
 
-- **Peça única, sem venda duplicada:** a reserva usa atualização atômica no banco (`UPDATE ... WHERE status = 'disponivel'`) e expira sozinha por um job no Redis.
-- **Webhook idempotente:** a confirmação do Pix tem assinatura validada e só muda o pedido uma vez, mesmo se o evento chegar repetido.
+- **Peça única, sem venda duplicada:** toda alteração do catálogo passa por uma fila no serviço, uma de cada vez, então duas pessoas não reservam a mesma peça. A reserva vence sozinha e a peça volta para a vitrine.
+- **Webhook idempotente:** a confirmação do Pix tem assinatura HMAC validada e só muda o pedido uma vez, mesmo se o evento chegar repetido.
 - **Carteira como livro-razão:** cada venda gera lançamentos imutáveis em centavos, e o saldo é a soma deles. Nada de saldo "editado à mão".
-- **Mesmo cálculo no front e no back:** o simulador de ganho e o pedido usam a mesma função em `app/core/pricing`, então o valor que o vendedor vê é o valor que ele recebe.
+- **Mesmo cálculo no front e no back:** o simulador de ganho e o serviço de pedidos usam a mesma função de `core/src/pricing.ts`, então o valor que a vendedora vê é o valor que ela recebe.
 - **Máquina de estados do pedido:** transições inválidas (ex.: marcar como entregue antes de pago) são rejeitadas no backend.
 
 Os critérios de aceitação de cada requisito estão no [REQUISITOS.md](REQUISITOS.md).
@@ -87,156 +93,103 @@ Os critérios de aceitação de cada requisito estão no [REQUISITOS.md](REQUISI
 
 | Camada | Tecnologia |
 | --- | --- |
-| Frontend | Next.js (React) com TypeScript, SSR/ISR |
-| Backend | NestJS (Node.js 20) com TypeScript, monolito modular |
-| Banco de dados | PostgreSQL com Prisma Migrate e busca full-text |
-| Cache, reservas e filas | Redis + BullMQ |
-| Fotos das peças | Amazon S3 (MinIO no ambiente local) |
-| Pagamento | Pix via `PagamentoProvider` (Mercado Pago; `PixSimuladoProvider` em dev e testes) |
-| Testes | Jest + Supertest |
+| Frontend | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS v4 e Zustand |
+| Backend | Node.js 22 com TypeScript: serviço de contas em **NestJS** (com Swagger); catálogo e pedidos em **Express 5**. Validação com Zod, cabeçalhos com Helmet, JWT com `jose`, senhas com Argon2id |
+| Banco de dados | PostgreSQL (Supabase), com o driver `pg`; cada serviço cria as próprias tabelas no seu schema. Em desenvolvimento, sem `DATABASE_URL`, contas e pedidos ficam em memória e o catálogo em `backend/db.json` |
+| Fotos das peças | Supabase Storage em produção; pasta local `backend/fotos/` em desenvolvimento |
+| Pagamento | Pix pela interface `PagamentoProvider`; hoje com o `PixSimuladoProvider` (Pix de demonstração) |
+| Assistente virtual | API do Gemini (Google AI Studio), chamada por uma rota do Next.js |
+| Testes | Vitest, Supertest, Testing Library, Cypress, cypress-axe e nyc (cobertura) |
 | CI | GitHub Actions + gitleaks |
-| Infraestrutura planejada | Docker, AWS ECS Fargate, Terraform, Cloudflare |
+| Hospedagem | Render (site e serviços) + Supabase (banco e fotos) |
+
+Infraestrutura prevista no [documento de arquitetura](docs/ARQUITETURA.md), ainda não usada pelo código: Redis + BullMQ, Amazon S3, provedor Pix real (Mercado Pago), Docker, AWS ECS Fargate, Terraform e Cloudflare.
 
 ## Arquitetura
 
-Monolito modular: uma única API, dividida em cinco módulos com fronteiras claras. Cada integrante é dona de um módulo e os testes mockam as interfaces de `app/core`, então ninguém fica travada esperando o código da outra.
+O [documento de arquitetura](docs/ARQUITETURA.md) descreve o alvo: um monolito modular com cinco módulos de fronteiras claras. A implementação atual é um monorepo com npm workspaces e três serviços Node, que em produção rodam juntos num único serviço do Render:
 
 ```mermaid
 flowchart TB
-    U[Usuário] --> FE[Frontend Next.js]
-    FE --> API
-    subgraph API[API NestJS - monolito modular]
-        M1[01 Contas]
-        M2[02 Anúncios]
-        M3[03 Catálogo]
-        M4[04 Checkout]
-        M5[05 Pedidos e Carteira]
-        CORE[app/core - interfaces e preço]
-    end
-    M1 & M2 & M3 & M4 & M5 --- CORE
-    API --> PG[(PostgreSQL)]
-    API --> RD[(Redis)]
-    API --> S3[(S3 - fotos)]
-    MP[Mercado Pago] -- webhook Pix --> API
+    U[Usuária] --> FE[Site Next.js :3000]
+    FE -- /api/auth --> CONTAS[Contas - NestJS :3002<br/>Módulo 01]
+    FE -- /api/gestao --> PEDIDOS[Pedidos - Express :3003<br/>Módulo 05]
+    FE -- /api --> CATALOGO[Catálogo - Express :3001<br/>Módulos 02, 03 e 04]
+    FE -- /api/assistente --> GEM[Gemini]
+    CATALOGO -- rotas internas, API key --> PEDIDOS
+    CONTAS & CATALOGO & PEDIDOS --> PG[(PostgreSQL - Supabase)]
+    CATALOGO --> ST[(Supabase Storage - fotos)]
+    PSP[Provedor Pix] -- webhook assinado --> CATALOGO
+    CORE[core/ - cálculo de preço] -.-> FE & CATALOGO & PEDIDOS
 ```
+
+O navegador só fala com o site: o Next.js repassa `/api/auth/*` para contas, `/api/gestao/*` para pedidos e o resto de `/api/*` para o catálogo ([`frontend/next.config.ts`](frontend/next.config.ts)). Assim o cookie do refresh token é da mesma origem e o navegador não precisa de CORS.
 
 As principais decisões, com o motivo de cada uma, estão registradas como ADRs no [Documento de Arquitetura](docs/ARQUITETURA.md#10-decisões-arquiteturais), por exemplo: monolito modular em vez de microsserviços, somente Pix no MVP, carteira como livro-razão e ECS Fargate em vez de Kubernetes.
 
-## Modelo de dados
+### Modelo de dados
 
-```mermaid
-erDiagram
-    USUARIO ||--o| PERFIL_VENDEDOR : "vira vendedor"
-    USUARIO ||--o{ ANUNCIO : publica
-    ANUNCIO ||--|{ FOTO_ANUNCIO : tem
-    ANUNCIO ||--o| RESERVA : "fica reservado"
-    USUARIO ||--o{ PEDIDO : compra
-    PEDIDO ||--|{ ITEM_PEDIDO : contém
-    ANUNCIO ||--o| ITEM_PEDIDO : "é vendido em"
-    PEDIDO ||--o{ COBRANCA_PIX : gera
-    COBRANCA_PIX ||--o{ EVENTO_WEBHOOK : recebe
-    PEDIDO ||--o{ LANCAMENTO_CARTEIRA : gera
-    USUARIO ||--o{ LANCAMENTO_CARTEIRA : "tem saldo em"
-    USUARIO ||--o{ REPASSE : recebe
+Tabelas criadas pelos serviços (cada serviço no seu schema do PostgreSQL):
 
-    USUARIO {
-        uuid id PK
-        string nome
-        string email
-        string cpf_hash
-        string senha_hash
-        enum perfil
-    }
-    PERFIL_VENDEDOR {
-        uuid usuario_id FK
-        string nome_publico
-        string cidade
-        string chave_pix_criptografada
-    }
-    ANUNCIO {
-        uuid id PK
-        uuid vendedor_id FK
-        string titulo
-        string categoria
-        string tamanho
-        enum condicao
-        int preco_centavos
-        enum status
-    }
-    PEDIDO {
-        uuid id PK
-        uuid comprador_id FK
-        enum status
-        int total_centavos
-        decimal comissao_vigente
-    }
-    LANCAMENTO_CARTEIRA {
-        uuid id PK
-        uuid vendedor_id FK
-        uuid pedido_id FK
-        enum tipo
-        int valor_centavos
-        enum situacao
-    }
-```
+| Schema | Tabelas |
+| --- | --- |
+| `contas` | `usuarios`, `sessoes`, `chaves_pix` |
+| `catalogo` | `pecas`, `fotos`, `pedidos`, `configuracao` |
+| `pedidos` | `pedidos`, `lancamentos`, `repasses`, `precos_sugeridos`, `configuracao` |
 
-> Modelo inicial, baseado no documento de arquitetura. Ele será ajustado conforme os módulos forem implementados.
+O modelo conceitual completo está no [documento de arquitetura](docs/ARQUITETURA.md) e nos [diagramas UML](docs/uml/README.md).
 
-## Perfis de acesso
+### Perfis de acesso
 
-| Ação | Comprador | Vendedor | Admin |
-| --- | :---: | :---: | :---: |
-| Buscar peças, reservar e pagar com Pix | Sim | Sim | Não |
-| Ver as próprias compras e confirmar recebimento | Sim | Sim | Não |
-| Anunciar peças e usar o simulador de ganho | Não | Sim | Não |
-| Ver carteira, extrato e vendas; marcar pedido como enviado | Não | Sim | Não |
-| Definir comissão, taxa Pix, frete e tabela de preço sugerido | Não | Não | Sim |
-| Registrar repasse ao vendedor e ocultar anúncios | Não | Não | Sim |
+| Ação | Quem pode |
+| --- | --- |
+| Buscar peças, reservar, pagar com Pix e acompanhar as próprias compras | qualquer conta com login |
+| Anunciar peças | conta com chave Pix cadastrada |
+| Ver carteira, extrato e vendas; marcar o próprio pedido como enviado | a vendedora do pedido |
+| Confirmar o recebimento | a compradora do pedido |
+| Definir comissão, taxa do Pix, frete e tabela de preço sugerido; registrar repasses; bloquear contas; ocultar anúncios | só a administradora master (`ADMIN_MASTER`) |
 
-As permissões são validadas no backend, por perfil e por posse do recurso (ex.: só o vendedor do pedido marca o envio). O frontend apenas esconde opções.
-
-## Segurança e LGPD
-
-- Senhas com hash **Argon2id**, JWT de curta duração e refresh token em cookie httpOnly.
-- CPF e chave Pix **criptografados por campo**; a chave Pix é exibida mascarada e o CPF nunca aparece no perfil público.
-- Duplicidade de CPF verificada por hash, sem precisar descriptografar.
-- Endereço do comprador visível apenas para o vendedor daquele pedido.
-- Webhook do Pix com assinatura validada e idempotência pelo ID do evento.
-- Rate limiting em cadastro, login, busca e checkout.
-- Nenhum segredo no repositório: `.env` fora do Git (veja o [`.env.example`](.env.example)) e **gitleaks** rodando em toda a história do repositório na CI.
+As permissões são validadas no backend, por perfil e por posse do recurso. O frontend apenas esconde opções.
 
 ## Como rodar localmente
 
-A primeira versão do código (seminário de Desenvolvimento Web do CEUB) roda sem Docker. Ela é um monorepo com npm
-workspaces:
+Monorepo com npm workspaces, sem Docker:
 
 | Pasta | O que tem |
 | --- | --- |
-| `frontend/` | Next.js 15 (App Router), React 19, TypeScript e **Tailwind CSS v4**, com layout pensado primeiro para celular. Testes unitários com Vitest e E2E com **Cypress** (`frontend/cypress/`). |
-| `backend/contas/` | Serviço de contas: Express + TypeScript + PostgreSQL. Cadastro, login, JWT e CRUD da conta. Porta 3002. |
-| `backend/catalogo/` | API do catálogo: Express + TypeScript, com peças, reservas, pedidos e rotas de integração. Porta 3001. |
-| `backend/pedidos/` | Módulo 05: pedidos (máquina de estados), carteira (livro-razão), repasses e painel da administração. Express + TypeScript + PostgreSQL. Porta 3003. |
-| `backend/comum/` | Peças compartilhadas pelos serviços: CORS por lista, limite por IP, API key, leitura do JWT, conexão com o Postgres, divisão em centavos e categorias permitidas. |
+| `frontend/` | Next.js 15 (App Router), React 19, TypeScript e **Tailwind CSS v4**, com layout pensado primeiro para celular. Testes unitários com Vitest e E2E com **Cypress** (`frontend/cypress/`). [Detalhes](frontend/README.md). |
+| `backend/contas/` | Módulo 01. Serviço de contas em NestJS + PostgreSQL: cadastro com CPF, login, JWT, CRUD da conta, perfil de vendedora com chave Pix e contas da administração. Porta 3002. Documentação interativa (Swagger) em `/api/auth/docs`. |
+| `backend/catalogo/` | Módulos 02 a 04. API em Express: peças, anúncios e fotos, reservas, checkout, webhook do Pix e rotas de integração. Porta 3001. |
+| `backend/pedidos/` | Módulo 05. Pedidos (máquina de estados), carteira (livro-razão), repasses e painel da administração, em Express + PostgreSQL. Porta 3003. |
+| `backend/comum/` | Código compartilhado pelos serviços: CORS por lista, limite por IP, API key, leitura do JWT, conexão com o Postgres, CPF, chave Pix, divisão em centavos e categorias permitidas. |
+| `core/` | Pacote `@desapego/core`: cálculo de preço e divisão do valor, usado pelo site e pelo backend. |
+| `scripts/` | `gerar-env`, `e2e`, `cobertura` e `iniciar` (o `npm start`). |
+| `docs/` | Arquitetura, UML, entregáveis da APS, OpenAPI e guias (CPF, chave Pix, fotos, assistente, testes). |
+
+Detalhes das APIs em [`backend/README.md`](backend/README.md).
 
 ### Instalar e rodar
 
 Requer **Node.js 22.13 ou mais novo**.
 
 ```bash
-npm install        # instala frontend e backend
-npm run gerar-env  # cria o .env com JWT_SECRET, API_KEYS e PIX_CRIPTO_CHAVE aleatórios (só na primeira vez)
+npm install        # instala todos os workspaces
+npm run gerar-env  # cria o .env com JWT_SECRET, API_KEYS, CPF_CRIPTO_CHAVE, CPF_HASH_CHAVE e PIX_CRIPTO_CHAVE aleatórios (só na primeira vez)
 npm run dev        # site em http://localhost:3000 · catálogo :3001 · contas :3002 · pedidos :3003
 ```
 
 | Comando (na raiz) | O que faz |
 | --- | --- |
-| `npm test` | testes unitários e de API (Vitest + Supertest) do frontend e do backend |
-| `npm run e2e` | testes E2E com Cypress: faz o build, sobe os serviços e roda tudo |
+| `npm test` | testes unitários e de API (Vitest + Supertest) de `core`, frontend e backend |
+| `npm run e2e` | testes E2E com Cypress: faz o build, sobe os serviços nas portas 3000 a 3003 e roda tudo. **Pare o `npm run dev` antes**: os dois usam as mesmas portas |
 | `npm run e2e:abrir` | abre o Cypress interativo (rode `npm run build` antes) |
 | `npm run cobertura` | cobertura combinada (Vitest + Cypress) com relatório em `coverage/index.html`; falha abaixo de 80% |
 | `npm run lint` / `npm run typecheck` / `npm run build` | lint, checagem de tipos e build de produção |
-| `npm run reset-db` | volta o catálogo ao estado inicial |
+| `npm run reset-db` | volta o catálogo local (`backend/db.json`) ao estado inicial; não mexe no PostgreSQL |
 | `npm start` | modo produção (depois do `npm run build`, que também empacota os serviços em `backend/*/dist/`): contas, catálogo e pedidos num processo `node` e o site noutro, como na hospedagem |
+
+> No Windows, rodando de dentro do VS Code: o script de E2E remove a variável `ELECTRON_RUN_AS_NODE`, que o VS Code
+> define e que impede o Cypress de abrir.
 
 ### Variáveis de ambiente
 
@@ -247,22 +200,27 @@ Render.
 | Variável | Para que serve | Padrão em desenvolvimento | Em produção |
 | --- | --- | --- | --- |
 | `JWT_SECRET` | assina os tokens de acesso (32+ caracteres) | gerado a cada início | **obrigatório** |
-| `API_KEYS` | chaves aceitas no `X-API-Key` das rotas de integração (separadas por vírgula) | sem chave, a integração fica desligada | gerada pelo Render |
-| `PIX_CRIPTO_CHAVE` | cifra as chaves Pix das vendedoras no banco (32 bytes em base64). **Nunca troque nem perca**: guarde no cofre de senhas ([docs/CHAVE-PIX.md](docs/CHAVE-PIX.md)) | temporária se o banco for em memória; **obrigatória** com `DATABASE_URL` | **obrigatório**, no painel do Render |
+| `API_KEYS` | chaves aceitas no `X-API-Key` das rotas de integração (separadas por vírgula) | sem chave, a integração e o "simular pagamento" ficam desligados | gerada pelo Render |
+| `CPF_CRIPTO_CHAVE`, `CPF_HASH_CHAVE` | cifram o CPF (AES-256-GCM) e geram o HMAC que impede CPF repetido. **Nunca troque nem perca** ([docs/CPF.md](docs/CPF.md)) | **obrigatórias** com `DATABASE_URL` | **obrigatórias**, no painel do Render |
+| `PIX_CRIPTO_CHAVE` | cifra as chaves Pix das vendedoras (32 bytes em base64). **Nunca troque nem perca**: guarde no cofre de senhas ([docs/CHAVE-PIX.md](docs/CHAVE-PIX.md)) | temporária se o banco for em memória; **obrigatória** com `DATABASE_URL` | **obrigatório**, no painel do Render |
 | `CORS_ORIGENS` | origens do frontend liberadas no CORS (separadas por vírgula) | `http://localhost:3000` | **obrigatório** |
-| `DATABASE_URL` | PostgreSQL das contas, dos pedidos e do catálogo (Supabase; schemas `contas`, `pedidos` e `catalogo`) | vazio = contas e pedidos em memória, catálogo no `db.json` | **obrigatório** |
-| `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | fotos dos anúncios no Supabase Storage ([docs/FOTOS.md](docs/FOTOS.md)); a chave é secreta e fica só no servidor | vazias = pasta local `backend/fotos/` | no painel do Render |
-| `ADMIN_MASTER_EMAIL`, `ADMIN_MASTER_PASSWORD` | conta da administradora master (Lucy), criada ou promovida ao iniciar | sem elas, não há master | no painel do Render |
+| `DATABASE_URL` | PostgreSQL das contas, do catálogo e dos pedidos (Supabase; schemas `contas`, `catalogo` e `pedidos`) | vazio = contas e pedidos em memória, catálogo no `db.json` | **obrigatório** |
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | fotos dos anúncios no Supabase Storage ([docs/FOTOS.md](docs/FOTOS.md)); a chave é secreta e fica só no servidor | vazias = pasta local | no painel do Render |
+| `PASTA_FOTOS` | pasta local das fotos (só desenvolvimento) | `backend/fotos/` | não usar |
+| `PIX_WEBHOOK_SEGREDO` | segredo do HMAC que assina os avisos do provedor Pix (cabeçalho `X-Assinatura`) | vazio = `/integracao/pix/webhook` responde 503 | no painel do Render |
+| `RESERVA_MINUTOS` | minutos que a peça fica reservada na sacola (1 a 1440) | `15` | opcional |
+| `GEMINI_API_KEY`, `GEMINI_MODELO` | chave e modelo(s) da assistente virtual ([docs/ASSISTENTE.md](docs/ASSISTENTE.md)); a chave é secreta | sem chave, o chat só oferece o WhatsApp do suporte | no painel do Render |
+| `ADMIN_MASTER_EMAIL`, `ADMIN_MASTER_PASSWORD` | conta da administradora master, criada ou promovida ao iniciar | sem elas, não há master | no painel do Render |
 | `LIMITE_CADASTROS_POR_HORA` | cadastros por hora por IP | `10` | `10` |
 | `TRUST_PROXY` | proxies confiáveis para ler o IP real | `loopback` | `loopback, uniquelocal` |
 | `PORTA_CONTAS`, `PORTA_CATALOGO`, `PORTA_PEDIDOS`, `CONTAS_API_URL`, `CATALOGO_API_URL`, `PEDIDOS_API_URL`, `COOKIE_PATH` | portas e endereços internos | já preenchidos | iguais |
 
-### Testes
+## Testes
 
 | Tipo | Ferramenta | Onde | O que cobre |
 | --- | --- | --- | --- |
-| Unitários e de API | Vitest + Supertest | `*.test.ts(x)` ao lado do código | regras de negócio, validação, segurança (CORS, API key, limite), CRUD da conta pela API |
-| E2E | Cypress | `frontend/cypress/e2e/` | login, cadastro e logout; navegação (celular e desktop); CRUD da conta; compra (sacola, checkout, pedido, Pix); cabeçalhos de segurança |
+| Unitários e de API | Vitest + Supertest + Testing Library | `*.test.ts(x)` ao lado do código | regras de negócio, validação, segurança (CORS, API key, limite), APIs de cada serviço e telas |
+| E2E | Cypress | `frontend/cypress/e2e/` | login, cadastro e logout; navegação (celular e desktop); CRUD da conta; perfil de vendedora e chave Pix; compra (sacola, checkout, pedido, Pix); compras e vendas; carteira; painel da administração; cabeçalhos de segurança |
 | Acessibilidade | cypress-axe (axe-core) | dentro dos E2E | WCAG 2.1 A e AA em todas as páginas, nos temas claro, escuro e alto contraste |
 
 Os E2E falham se o navegador registrar qualquer violação da CSP, então eles também validam a política de segurança.
@@ -276,13 +234,9 @@ Os E2E falham se o navegador registrar qualquer violação da CSP, então eles t
 4. junta tudo com o `nyc` em `coverage/index.html` e falha se linhas ou instruções ficarem abaixo de 80%
    (configuração em [`scripts/nyc-relatorio.json`](scripts/nyc-relatorio.json)).
 
-Resultado atual: **85,2% das linhas e 83,4% das instruções** (frontend + backend), com 126 testes unitários e de
-API e 22 testes E2E.
+Roteiros de teste por módulo: [docs/TESTES-CONTAS.md](docs/TESTES-CONTAS.md) e [docs/TESTES-CARRINHO-PIX.md](docs/TESTES-CARRINHO-PIX.md).
 
-> No Windows, rodando de dentro do VS Code: o script de E2E remove a variável `ELECTRON_RUN_AS_NODE`, que o VS Code
-> define e que impede o Cypress de abrir.
-
-### Acessibilidade (WCAG 2.1 AA)
+## Acessibilidade (WCAG 2.1 AA)
 
 - **HTML semântico**: `header`, `nav` com `aria-label`, `main`, `footer`, títulos em ordem, `dialog` nativo no menu do
   celular e link "pular para o conteúdo".
@@ -295,43 +249,47 @@ API e 22 testes E2E.
 - **Contraste e temas**: claro, escuro e alto contraste, conferidos pelo axe. Os textos decorativos (marcas d'água)
   ficam fora da regra de contraste, como o WCAG 1.4.3 permite.
 - **Imagens**: `alt` descritivo nas fotos das peças e `alt=""` nas decorativas.
-- **Extras**: barra de acessibilidade (tamanho da fonte, tema e VLibras) e layout testado em 375 px.
+- **Extras**: barra de acessibilidade (VLibras, leitor de voz, tema, tamanho da fonte e animações ligadas, desligadas
+  ou conforme o sistema) e layout testado em 375 px.
 
-### Contas: autenticação e CRUD de usuários (Módulo 01, [#1](../../issues/1))
+## Detalhes por módulo
+
+### Módulo 01: contas, CPF e perfil da vendedora ([#1](../../issues/1), [#2](../../issues/2), [#3](../../issues/3))
 
 | Operação | Tela | Rota da API | Regras |
 | --- | --- | --- | --- |
-| **Create** | `/cadastro` | `POST /auth/cadastro` | nome e sobrenome, e-mail válido e único, senha com 8+ caracteres, letra e número; hash Argon2id |
+| **Create** | `/cadastro` | `POST /auth/cadastro` | nome e sobrenome, e-mail válido e único, CPF válido e único, senha com 8+ caracteres, letra e número; hash Argon2id |
 | **Login / logout** | `/entrar`, botão **sair da conta** | `POST /auth/login`, `POST /auth/logout` | JWT de 15 min na memória + refresh token rotativo em cookie httpOnly; mensagem de erro genérica; 5 erros bloqueiam por 15 min |
 | **Read** | `/conta` (rota privada) | `GET /auth/me` | só a conta dona do token; nunca devolve senha nem hash; sem sessão, volta para `/entrar` |
 | **Update** | `/conta` → **editar dados** | `PATCH /auth/me` | o nome muda sem senha; trocar o e-mail pede a senha atual e não pode usar o e-mail de outra conta |
 | **Update** | `/conta` → **alterar senha** | `PUT /auth/me/senha` | confere a senha atual; a nova precisa ser forte e diferente; encerra as sessões dos outros aparelhos |
-| **Delete** | `/conta` → **excluir minha conta** | `DELETE /auth/me` | confirmação + senha; exclusão definitiva, todas as sessões encerradas e cookie apagado |
+| **Delete** | `/conta` → **excluir conta** | `DELETE /auth/me` | confirmação + senha; exclusão definitiva, todas as sessões encerradas e cookie apagado |
+| **Perfil de vendedora** | `/conta/vendedora` | `GET`/`PATCH /auth/me/vendedora`, `PUT /auth/me/pix` | cadastra a chave Pix, que libera anunciar; a chave fica cifrada e aparece mascarada |
 
-Roteiro rápido: crie uma conta em `/cadastro` → veja os dados em `/conta` → edite o nome → troque o e-mail (com a
-senha) → troque a senha → saia e entre com a senha nova → exclua a conta.
+CPF: [docs/CPF.md](docs/CPF.md) · chave Pix: [docs/CHAVE-PIX.md](docs/CHAVE-PIX.md) · documentação interativa da API: `/api/auth/docs`.
 
-Detalhes da API em [`backend/README.md`](backend/README.md) e da interface em [`frontend/README.md`](frontend/README.md).
-Testes: `backend/contas/src/app.test.ts` (cadastro, login e sessão), `backend/contas/src/crud.test.ts` (as quatro
-operações), `frontend/src/app/conta/crud.test.tsx` (telas da conta) e, de ponta a ponta,
-`frontend/cypress/e2e/conta-crud.cy.ts` e `autenticacao.cy.ts`.
+Testes: `backend/contas/src/*.test.ts` (cadastro, login, sessão, CRUD, CPF, vendedora e administração),
+`frontend/src/app/conta/crud.test.tsx` e, de ponta a ponta, `conta-crud.cy.ts`, `autenticacao.cy.ts` e
+`vendedora-pix.cy.ts` em `frontend/cypress/e2e/`.
 
-### API do catálogo e integração
+### Módulos 02 a 04: anúncios, catálogo, sacola e checkout
 
 | Rota | Quem usa | O que faz |
 | --- | --- | --- |
 | `GET /pecas`, `GET /pecas/:id` | site | vitrine e página da peça |
-| `POST /pecas/:id/reservar` | site (sacola), **com login** | reserva por 15 min no nome de quem reservou; o servidor decide numa fila, então duas pessoas não reservam a mesma peça |
+| `/anuncios/*` | site (`/anunciar`, `/conta/anuncios`), **com login e chave Pix** para criar ou editar | CRUD dos anúncios da vendedora e envio de fotos ([detalhes](backend/README.md#anúncios-módulo-02-issues-004-a-006)) |
+| `POST /pecas/:id/reservar` | site (sacola), **com login** | reserva pelo tempo de `RESERVA_MINUTOS` no nome de quem reservou; o servidor decide numa fila, então duas pessoas não reservam a mesma peça |
 | `POST /pecas/:id/liberar` | site (sacola), **com login** | desfaz a reserva (só quem reservou) |
-| `POST /pedidos`, `GET /pedidos/:id` | site (checkout), **com login** | cria e consulta o pedido; preço, frete e total são calculados no servidor. A compra entra no Módulo 05 (um pedido por vendedora), em "minhas compras", "minhas vendas" e na carteira |
-| `POST /integracao/pagamentos/:id/confirmar` | **parceiro, com `X-API-Key`** | o "webhook" do Pix: confirma a venda no Módulo 05 e marca as peças como vendidas (idempotente) |
+| `POST /pedidos`, `GET /pedidos/:id` | site (checkout), **com login** | cria e consulta o pedido; preço, frete e total são calculados no servidor. A compra entra no Módulo 05 (um pedido por vendedora) |
+| `POST /integracao/pix/webhook` | **provedor do Pix**, com assinatura HMAC (`X-Assinatura`) | confirma o pagamento; idempotente pelo ID do evento |
+| `POST /integracao/pagamentos/:id/confirmar` | **parceiro, com `X-API-Key`** | confirma a venda no Módulo 05 e marca as peças como vendidas (idempotente); é o que o botão "simular pagamento" usa |
 | `GET /integracao/pedidos?status=` | **parceiro, com `X-API-Key`** | exporta os pedidos, por exemplo para um sistema de gestão |
 
 Pelo site, tudo fica sob `/api` (por exemplo, `https://desapego.onrender.com/api/integracao/pedidos`). O botão
 "simular pagamento" chama a integração por uma server action do Next.js, então a API key nunca chega ao navegador.
 
 ```bash
-curl -H "X-API-Key: <sua chave do .env>" http://localhost:3000/api/integracao/pedidos?status=pago
+curl -H "X-API-Key: <sua chave do .env>" "http://localhost:3000/api/integracao/pedidos?status=pago"
 ```
 
 ### Módulo 05: pedidos, carteira e administração ([#13](../../issues/13), [#14](../../issues/14), [#15](../../issues/15))
@@ -340,15 +298,15 @@ Os endpoints estão documentados em [`docs/openapi.yaml`](docs/openapi.yaml).
 
 **Perfis.**
 - Qualquer conta compra e vende.
-- A **administradora master** (Lucy, perfil `ADMIN_MASTER`) é criada pela seed a partir de `ADMIN_MASTER_EMAIL` e
-  `ADMIN_MASTER_PASSWORD`. Só existe uma (há um índice único no banco), e ela não pode ser excluída nem bloqueada.
-  Só ela acessa o painel.
+- A **administradora master** (perfil `ADMIN_MASTER`) é criada na inicialização do serviço de contas a partir de
+  `ADMIN_MASTER_EMAIL` e `ADMIN_MASTER_PASSWORD`. Só existe uma (há um índice único no banco), e ela não pode ser
+  excluída nem bloqueada. Só ela acessa o painel.
 
 **Pedido.** Os status seguem uma máquina de estados:
 
 | De | Para | Quem pode |
 | --- | --- | --- |
-| aguardando pagamento | pago | sistema (webhook do Pix, com API key) |
+| aguardando pagamento | pago | sistema (webhook do Pix ou integração com API key) |
 | aguardando pagamento | cancelado | compradora, administração ou sistema (Pix expirado) |
 | pago | enviado | só a vendedora do pedido |
 | pago | cancelado | só a administração (estorna o saldo pendente) |
@@ -381,7 +339,6 @@ recusa `UPDATE` e `DELETE` na tabela `lancamentos`. Cada lançamento é de uma c
 | repasse pago | debita o disponível |
 
 - A vendedora vê saldo pendente, disponível e o extrato completo (com comissão e taxa separadas) em `/conta/carteira`.
-
 - A vendedora solicita o saque. O pedido é recusado (**422**) se passar do disponível menos o que já está em saque.
 - A administração faz o Pix manualmente e registra o pagamento, que debita o disponível.
 
@@ -400,7 +357,7 @@ só esconde as opções: o backend responde 403 a quem não é a administradora 
 - Frete: fica no catálogo, que cobra o frete no checkout (`PUT /api/admin/frete`). A sacola e o checkout leem o valor
   atual em `GET /api/config`.
 - Taxa do Pix e tabela de preço sugerido: ficam no serviço de pedidos. O simulador e a sugestão de preço do anúncio
-  (Módulo 02) podem ler comissão, taxa e tabela em `GET /api/gestao/config`, sem login.
+  (Módulo 02) leem comissão, taxa e tabela em `GET /api/gestao/config`, sem login.
 
 **Testes do Req. 015.**
 
@@ -416,42 +373,47 @@ só esconde as opções: o backend responde 403 a quem não é a administradora 
 
 ```bash
 npm test -w backend   # testes do backend, incluindo o Req. 015
-npm run e2e           # E2E com o painel
+npm run e2e           # E2E, inclusive o painel
 ```
 
-**Ainda depende de outros módulos:**
-- o checkout real (Módulo 04) chamar `POST /api/gestao/interno/pedidos` e o webhook chamar
-  `/pagamento-confirmado`; até lá, o checkout de demonstração continua como estava;
-- o CRUD de anúncios da vendedora (Módulo 02);
-- a regra da chave Pix para anunciar (Módulo 01).
+## Segurança
 
-## Segurança da aplicação (o que está implementado)
+### Segurança e LGPD
+
+- Senhas com hash **Argon2id**, JWT de curta duração e refresh token em cookie httpOnly.
+- CPF e chave Pix **criptografados por campo**; a chave Pix é exibida mascarada e o CPF nunca aparece no perfil.
+- Duplicidade de CPF verificada por HMAC, sem precisar descriptografar.
+- Endereço da compradora visível apenas para a vendedora daquele pedido.
+- Webhook do Pix com assinatura validada e idempotência pelo ID do evento.
+- Limite de requisições por IP em cadastro, login, leitura e escrita.
+- Nenhum segredo no repositório: `.env` fora do Git (veja o [`.env.example`](.env.example)) e **gitleaks** rodando em toda a história do repositório na CI.
+
+### O que está implementado
 
 | Camada | Como | Onde |
 | --- | --- | --- |
-| **Autenticação por token** | JWT HS256 de 15 min, guardado só na memória do navegador. Refresh token de 30 dias em cookie `httpOnly`, `Secure`, `SameSite=Strict`, com rotação; se um token já usado reaparece, todas as sessões da conta caem. As rotas `/auth/me*` passam pelo middleware `autenticado`. | `backend/contas/src/app.ts`, `tokens.ts` |
+| **Autenticação por token** | JWT HS256 de 15 min, guardado só na memória do navegador. Refresh token de 30 dias em cookie `httpOnly`, `Secure`, `SameSite=Strict`, com rotação; se um token já usado reaparece, todas as sessões da conta caem. | `backend/contas/src/tokens.ts`, `backend/contas/src/nest/guards.ts` |
 | **Senhas** | Argon2id; mensagens genéricas no login; reautenticação para trocar e-mail ou senha e para excluir a conta | `backend/contas/src/senhas.ts` |
 | **API key** | `X-API-Key` nas rotas `/integracao/*`; chaves só em variáveis de ambiente (`API_KEYS`), comparadas em tempo constante; sem chave configurada, as rotas ficam desligadas | `backend/comum/seguranca.ts` |
+| **Webhook do Pix** | HMAC-SHA256 do corpo exato no cabeçalho `X-Assinatura`; sem `PIX_WEBHOOK_SEGREDO`, a rota fica desligada | `backend/catalogo/src/pagamento.ts`, `app.ts` |
 | **CORS** | só as origens de `CORS_ORIGENS`, nunca `*`. Origem de fora recebe 403, o que também barra formulários de outros sites (CSRF) | `backend/comum/seguranca.ts` |
 | **CSP e cabeçalhos** | Páginas: CSP (scripts só do próprio site e do VLibras; `frame-ancestors 'none'`; `object-src 'none'`), X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy, COOP e HSTS em produção, sem `x-powered-by`. APIs: Helmet. | `frontend/next.config.ts`, `app.ts` dos serviços |
-| **Limite de requisições (camada 7)** | por IP: login (5 erros bloqueiam 15 min), cadastro (10/h), escrita no catálogo (30/min) e leitura (300/min), com `Retry-After` | `backend/comum/seguranca.ts`, `backend/contas/src/limite.ts` |
+| **Limite de requisições (camada 7)** | por IP: login (5 erros bloqueiam 15 min), cadastro (10/h), escrita no catálogo (30/min), leitura (300/min) e assistente (15 mensagens/min), com `Retry-After` | `backend/comum/seguranca.ts`, `backend/contas/src/limite.ts` |
 | **Validação e sanitização** | Zod em todas as entradas (tamanho, formato, campos permitidos); ids só com `[a-zA-Z0-9_-]`; corpo limitado a 10 KB; o React escapa todo texto exibido (sem `dangerouslySetInnerHTML` com dado de usuário) | `validacao.ts`, `catalogo/src/app.ts` |
-| **Regras no servidor** | preço, frete, total, reserva e pagamento são decididos pelo backend; as rotas genéricas de escrita do antigo json-server não existem mais | `backend/catalogo/src/app.ts` |
+| **Regras no servidor** | preço, frete, total, reserva e pagamento são decididos pelo backend | `backend/catalogo/src/app.ts` |
 | **Segredos** | `.env` fora do Git; gitleaks na CI em todo o histórico | `.github/workflows/ci.yml` |
 
 **Por que algumas coisas não foram feitas:**
 - **Nonce na CSP:** a CSP usa `'unsafe-inline'` em scripts e estilos, porque o Next.js injeta trechos inline. Um
   nonce exigiria renderizar todas as páginas dinamicamente.
-- **Redis:** o limite de requisições fica em memória, o que basta para uma instância só. Com mais instâncias, ele iria
-  para o Redis, como prevê a arquitetura.
+- **Redis:** o limite de requisições e a fila de reservas ficam em memória, o que basta para uma instância só. Com
+  mais instâncias, eles iriam para o Redis, como prevê a arquitetura.
 
 ### WAF e firewall de camada 7 em produção
 
 A aplicação já se defende sozinha: valida as entradas, limita requisições por IP e usa a CSP. Um **WAF**
-(Web Application Firewall) fica **na frente** dela e barra ataques antes de chegarem ao servidor.
-
-O Render já passa pela rede da Cloudflare, mas sem regras configuráveis. Para ter um WAF próprio, o caminho
-recomendado (e grátis) é este:
+(Web Application Firewall) fica **na frente** dela e barra ataques antes de chegarem ao servidor. Ainda não há WAF
+configurado; o caminho recomendado (e grátis) é este:
 
 1. **Domínio próprio na Cloudflare** (por exemplo, `desapego.com.br`) com o proxy ligado (nuvem laranja), apontando
    para o serviço do Render. Depois, adicione o domínio em `CORS_ORIGENS`.
@@ -473,8 +435,9 @@ uma *rate-based rule* por IP, e o WAF associado ao CloudFront ou ao Application 
 
 | Peça | Onde | O que faz |
 | --- | --- | --- |
-| Site, serviço de contas e catálogo | **Render** (Web Service) | um único serviço roda os três, como no `npm run dev` ([`render.yaml`](render.yaml)) |
-| Banco das contas | **Supabase** (PostgreSQL) | guarda contas e sessões; as tabelas ficam no schema `contas`, fora da API pública |
+| Site e serviços de contas, catálogo e pedidos | **Render** (Web Service) | um único serviço roda tudo com o `npm start` ([`render.yaml`](render.yaml)) |
+| Banco | **Supabase** (PostgreSQL) | contas, sessões, catálogo, pedidos e carteira, nos schemas `contas`, `catalogo` e `pedidos`, fora da API pública |
+| Fotos dos anúncios | **Supabase Storage** | bucket público de fotos ([docs/FOTOS.md](docs/FOTOS.md)) |
 
 **1. Banco no Supabase**
 
@@ -482,13 +445,15 @@ uma *rate-based rule* por IP, e o WAF associado ao CloudFront ou ao Application 
    Render. Guarde a senha do banco.
 2. Clique em **Connect** e copie a URL do **Session pooler** (porta 5432). O Render só fala IPv4, e a conexão
    direta do plano grátis é só IPv6. Troque `[YOUR-PASSWORD]` pela senha do banco.
-3. Não precisa criar tabelas: o serviço de contas cria o schema `contas` sozinho no primeiro início.
+3. Não precisa criar tabelas: cada serviço cria o seu schema e as suas tabelas no primeiro início.
+4. Para as fotos, siga o [docs/FOTOS.md](docs/FOTOS.md).
 
 **2. Site no Render**
 
 1. Em [render.com](https://render.com), entre com o GitHub e escolha **New → Blueprint**. Selecione este repositório:
-   o `render.yaml` já traz o build, o start, a região, o Node 22 e um `JWT_SECRET` gerado automaticamente.
-2. Quando o Render pedir `DATABASE_URL`, cole a URL do Supabase. Ela fica só no painel do Render, nunca no Git.
+   o `render.yaml` já traz o build, o start, a região, o Node 22, o `JWT_SECRET` e a `API_KEYS` gerados automaticamente.
+2. Preencha no painel as variáveis que o Render pedir: `DATABASE_URL` (a URL do Supabase), as chaves do CPF e do Pix,
+   as do Supabase Storage, a do Gemini e as da administradora master. Elas ficam só no painel, nunca no Git.
 3. Espere o deploy e abra a URL `https://desapego-xxxx.onrender.com`. Cada push no `main` publica de novo.
 
 **Limites do plano grátis**
@@ -496,25 +461,26 @@ uma *rate-based rule* por IP, e o WAF associado ao CloudFront ou ao Application 
 - O Render "dorme" depois de 15 minutos sem acesso. O primeiro acesso depois disso demora uns 50 segundos, então
   abra o site um pouco antes de apresentar.
 - O Supabase pausa o projeto depois de 7 dias sem uso. Reative no painel; os dados continuam lá.
-- O catálogo (json-server) volta ao estado inicial a cada reinício do Render. As **contas** ficam salvas no Supabase.
+- Em produção, tudo fica no Supabase: um deploy ou reinício do Render não apaga contas, peças nem pedidos.
 
-## O que estou aprendendo
+## O que aprendemos
 
 - Transformar uma ideia em requisitos com critérios de aceitação testáveis e dividir o trabalho de forma justa entre cinco pessoas.
 - Registrar decisões de arquitetura (ADRs) explicando o porquê de cada escolha, e não só o quê.
 - Tratar concorrência em um caso real: duas pessoas tentando comprar a mesma peça ao mesmo tempo.
 - Modelar dinheiro com segurança: valores em centavos, livro-razão imutável e webhooks idempotentes.
-- Montar uma esteira de CI com banco e cache como serviços e detecção automática de segredos.
+- Montar uma esteira de CI com testes, E2E, auditoria de acessibilidade e detecção automática de segredos.
 - Organizar um repositório de equipe com issues, quadro, templates, CODEOWNERS e revisão obrigatória de PRs.
 
 ## Próximos passos
 
-Depois da primeira entrega, a arquitetura já prevê o encaixe de:
+Depois da primeira entrega, a arquitetura já prevê o encaixe de (lista completa em [REQUISITOS.md](REQUISITOS.md#fora-do-mvp)):
 
-- cartão de crédito e boleto (nova implementação de `PagamentoProvider`);
+- provedor Pix real, cartão de crédito e boleto (novas implementações de `PagamentoProvider`);
 - repasse automático e frete calculado com rastreio;
 - login com Google e 2FA no painel do admin;
-- avaliações, disputas, favoritos e notificações por e-mail;
+- recuperação de senha, avaliações, disputas, favoritos e notificações por e-mail;
+- Redis para limites e reservas com várias instâncias;
 - contador de impacto ambiental, passaporte da peça e outras ideias de economia circular.
 
 ## Autoras
